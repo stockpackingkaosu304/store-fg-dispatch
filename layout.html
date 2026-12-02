@@ -111,9 +111,10 @@
         .area-brace.side-b svg, .area-brace.side-t svg { width: 100%; height: 9px; }
         .area-brace.side-r svg, .area-brace.side-l svg { width: 9px; height: 100%; }
         .area-brace svg path { fill: none; stroke: var(--tc); stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linecap: round; }
-        .area-brace-label { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; white-space: nowrap; font-size: 8.5px; line-height: 1.15; font-weight: 800; color: var(--tc); text-shadow: 0 0 3px rgba(0,0,0,0.95); padding: 0 2px; }
-        .area-brace-label .area-names { color: #e2e8f0; font-weight: 700; font-size: 8px; }
-        .area-brace-label .area-range { color: #cbd5e1; font-weight: 700; font-size: 7.5px; }
+        .area-brace-label { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .area-tag { display: inline-flex; flex-direction: column; align-items: center; text-align: center; white-space: nowrap; background: rgba(15,23,42,0.94); border: 1.5px solid var(--tc); border-radius: 5px; padding: 1px 4px; line-height: 1.2; font-size: 8.5px; font-weight: 800; color: var(--tc); box-shadow: 0 1px 4px rgba(0,0,0,0.5); }
+        .area-tag .area-names { color: #f1f5f9; font-weight: 700; font-size: 8px; }
+        .area-tag .area-range { color: #cbd5e1; font-weight: 700; font-size: 7.5px; }
         .area-badge { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 9999px; background: var(--tc); color: #0f172a; font-size: 9px; font-weight: 900; text-shadow: none; }
         body.area-off .area-brace { display: none; }
         body.area-off .rack-box[data-team]::before { display: none; }
@@ -910,10 +911,6 @@
                 <input type="checkbox" id="areaToggle" onchange="setAreaOverlay(this.checked)" class="w-4 h-4 accent-teal-500">
                 <span data-i18n="areaShowOnMap">แสดงโซนผู้รับผิดชอบบนผัง</span>
             </label>
-            <div id="areaLoginHint" class="hidden glass-input rounded-2xl p-3 mb-3 text-center">
-                <div class="text-[11px] font-bold text-[var(--text-sub)] mb-2"><i class="fa-solid fa-lock mr-1"></i><span data-i18n="areaLoginHint">ล็อกอินด้วยรหัสพนักงานเพื่อดูรายชื่อผู้รับผิดชอบ</span></div>
-                <button onclick="areaLoginToView()" class="bg-gradient-to-r from-sky-500 to-blue-600 text-white font-black px-4 py-2 rounded-xl text-xs shadow-lg active:scale-95 transition-all"><i class="fa-solid fa-id-badge mr-1"></i><span data-i18n="areaLoginBtn">ล็อกอินดูรายชื่อ</span></button>
-            </div>
             <div id="areaList" class="space-y-2"></div>
             <div class="glass-input rounded-2xl p-3 mt-3">
                 <div class="text-[11px] font-black text-[var(--text-main)] mb-1.5"><i class="fa-solid fa-clipboard-check text-emerald-400 mr-1"></i><span data-i18n="areaDutiesTitle">หน้าที่ของผู้รับผิดชอบพื้นที่</span></div>
@@ -1690,8 +1687,6 @@
             localStorage.removeItem('wms_staff_last_active');
             localStorage.removeItem('wms_staff_verified');
             localStorage.removeItem('wms_staff_token');
-            areaNames = null;
-            if (typeof renderAreaOverlay === 'function') renderAreaOverlay();
             updateStaffStatusUI();
         }
 
@@ -1806,7 +1801,6 @@
                 localStorage.setItem('wms_staff_token', data.token);
                 localStorage.setItem('wms_staff_verified', 'true');
                 document.getElementById('staffPinInput').value = '';
-                fetchAreaNames();
                 updateStaffStatusUI();
                 document.getElementById('staffIdModal').classList.remove('active');
 
@@ -1815,8 +1809,6 @@
                     pendingStaffAction = null;
                     if (action.type === 'viewIssues') {
                         openIssuesPanelContent();
-                    } else if (action.type === 'viewAreas') {
-                        openAreaPanelContent();
                     } else if (action.type === 'viewRoster') {
                         openRosterPanelContent();
                     } else if (action.type === 'viewPinReq') {
@@ -3519,8 +3511,8 @@
 
         // ==========================================
         // 🆕 ผู้รับผิดชอบพื้นที่ (Area Owners)
-        //  - วงเล็บ } + ป้ายทีม + แถบสีบนช่อง แสดงให้ทุกคนเห็น (ไม่มีชื่อคน)
-        //  - ชื่อผู้รับผิดชอบ (คู่กะ A/B) โหลดจาก RPC area_teams_list ต้องล็อกอินเท่านั้น (ตรวจสิทธิ์ที่ฐานข้อมูล)
+        //  - วงเล็บ } + ป้ายทีม + แถบสีบนช่อง แสดงให้ทุกคนเห็น
+        //  - รหัสพนักงานผู้รับผิดชอบ (คู่กะ A/B) โหลดจาก RPC area_teams_public (ไม่ต้องล็อกอิน) — บนผังแสดงแค่รหัส
         //  - แก้ชื่อ: RPC area_team_save (supervisor/manager) หรือแก้ตาราง private.area_teams
         // ==========================================
         function areaIds(from, to) { const a = []; for (let n = from; n <= to; n++) a.push('A2-' + String(n).padStart(2, '0')); return a; }
@@ -3539,12 +3531,6 @@
         ];
         var areaNames = null; // { team_no: {a_name, b_name, ...} } — มีค่าเฉพาะตอนล็อกอิน
 
-        function areaShortName(n) {
-            if (!n) return '';
-            const parts = String(n).trim().split(/\s+/).filter(p => !/^(MR|MRS|MS|MG|U|DAW)\.?$/i.test(p));
-            if (!parts.length) return String(n);
-            return /^[\x00-\x7F]/.test(parts[0]) ? parts.slice(0, 2).join(' ') : parts[0];
-        }
         function areaBraceSvg(side) {
             const horiz = (side === 'b' || side === 't');
             const d = horiz ? 'M1,1 Q1,5 8,5 L45,5 Q50,5 50,9 Q50,5 55,5 L92,5 Q99,5 99,1'
@@ -3563,9 +3549,9 @@
                     const layer = document.getElementById(br.f === 1 ? 'floor1-layer' : 'floor2-layer');
                     if (!layer) return;
                     let label;
-                    if (br.oven) label = `<span><b>${t.areaTeam} ${T.team}</b> <span class="area-range">${t.areaOvenBack}</span></span>`;
-                    else if (br.primary) label = `<span><b>${t.areaTeam} ${T.team}</b> <span class="area-range">${T.range}</span></span>` +
-                        (info ? `<span class="area-names">A ${escapeHtmlLite(areaShortName(info.a_name))}</span><span class="area-names">B ${escapeHtmlLite(areaShortName(info.b_name))}</span>` : '');
+                    if (br.oven) label = `<span class="area-tag"><span><b>${t.areaTeam} ${T.team}</b> <span class="area-range">${t.areaOvenBack}</span></span></span>`;
+                    else if (br.primary) label = `<span class="area-tag"><span><b>${t.areaTeam} ${T.team}</b> <span class="area-range">${T.range}</span></span>` +
+                        (info ? `<span class="area-names">A ${escapeHtmlLite(info.a_staff_id || '-')} · B ${escapeHtmlLite(info.b_staff_id || '-')}</span>` : '') + `</span>`;
                     else label = `<span class="area-badge">${T.team}</span>`;
                     const d = document.createElement('div');
                     d.className = 'area-brace side-' + br.side;
@@ -3586,15 +3572,8 @@
             applyAreaToggle();
         }
         async function fetchAreaNames() {
-            if (!isStaffVerified()) { areaNames = null; renderAreaOverlay(); return; }
-            const token = localStorage.getItem('wms_staff_token');
-            if (!token) return;
-            const { data, error } = await sbClient.rpc('area_teams_list', { p_token: token });
-            if (error) {
-                if ((error.message || '').indexOf('unauthorized') !== -1) clearStaffSession();
-                else console.error(error);
-                return;
-            }
+            const { data, error } = await sbClient.rpc('area_teams_public');
+            if (error) { console.error(error); return; }
             areaNames = {};
             (data || []).forEach(r => { areaNames[r.team_no] = r; });
             renderAreaOverlay();
@@ -3605,27 +3584,17 @@
             applyAreaToggle();
             document.getElementById('areaModal').classList.add('active');
             renderAreaPanel();
-            if (isStaffVerified()) { touchStaffSession(); if (!areaNames) await fetchAreaNames(); }
+            if (!areaNames) await fetchAreaNames();
         }
         function closeAreaPanel(e) { document.getElementById('areaModal').classList.remove('active'); }
-        function areaLoginToView() {
-            pendingStaffAction = { type: 'viewAreas' };
-            document.getElementById('staffIdInput').value = '';
-            document.getElementById('areaModal').classList.remove('active');
-            openStaffIdModal();
-        }
         function renderAreaPanel() {
             const t = translations[currentLang] || translations.th;
-            const verified = isStaffVerified();
-            document.getElementById('areaLoginHint').classList.toggle('hidden', verified);
             document.getElementById('areaList').innerHTML = AREA_TEAMS.map(T => {
                 const info = areaNames && areaNames[T.team];
                 const range = T.range + (T.ovenBack ? ' + ' + t.areaOvenBack : '');
-                let names;
-                if (!verified) names = `<div class="text-[11px] text-[var(--text-sub)] opacity-70"><i class="fa-solid fa-lock mr-1"></i>***</div>`;
-                else if (!info) names = `<div class="text-[11px] text-[var(--text-sub)]">${t.areaNoNames}</div>`;
-                else names = `<div class="text-[12px] font-bold text-[var(--text-main)]"><span class="inline-block w-12 text-[10px] text-[var(--text-sub)]">${t.areaShiftA}</span>${escapeHtmlLite(info.a_name || '-')}</div>` +
-                             `<div class="text-[12px] font-bold text-[var(--text-main)]"><span class="inline-block w-12 text-[10px] text-[var(--text-sub)]">${t.areaShiftB}</span>${escapeHtmlLite(info.b_name || '-')}</div>`;
+                const row = (lbl, id, nm) => `<div class="text-[12px] font-bold text-[var(--text-main)]"><span class="inline-block w-12 text-[10px] text-[var(--text-sub)]">${lbl}</span><span class="font-mono">${escapeHtmlLite(id || '-')}</span> <span class="text-[11px] text-[var(--text-sub)] font-semibold">${escapeHtmlLite(nm || '')}</span></div>`;
+                const names = info ? row(t.areaShiftA, info.a_staff_id, info.a_name) + row(t.areaShiftB, info.b_staff_id, info.b_name)
+                                   : `<div class="text-[11px] text-[var(--text-sub)]">${t.areaNoNames}</div>`;
                 return `<div class="glass-input rounded-2xl p-3" style="border-left:5px solid ${T.color}">
                     <div class="flex items-center gap-2 mb-1"><span class="area-badge" style="--tc:${T.color}">${T.team}</span><span class="text-sm font-black text-[var(--text-main)]">${t.areaTeam} ${T.team}</span><span class="text-[11px] font-bold text-[var(--text-sub)]">${range}</span></div>
                     ${names}</div>`;

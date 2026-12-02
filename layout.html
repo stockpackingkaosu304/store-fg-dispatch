@@ -100,6 +100,24 @@
         }
         @keyframes blinker { 50% { opacity: 0.4; } }
 
+        /* ===== 🆕 ผู้รับผิดชอบพื้นที่: วงเล็บ } + แถบสีทีมบนช่อง (ไม่แตะสี/สถานะเดิมของช่อง) ===== */
+        .rack-box[data-team]::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--tc); z-index: 1; pointer-events: none; }
+        .area-brace { display: flex; pointer-events: none; z-index: 7; color: var(--tc); min-width: 0; min-height: 0; }
+        .area-brace.side-b { flex-direction: column; }
+        .area-brace.side-t { flex-direction: column-reverse; }
+        .area-brace.side-r { flex-direction: row; }
+        .area-brace.side-l { flex-direction: row-reverse; }
+        .area-brace svg { flex: 0 0 auto; overflow: visible; }
+        .area-brace.side-b svg, .area-brace.side-t svg { width: 100%; height: 9px; }
+        .area-brace.side-r svg, .area-brace.side-l svg { width: 9px; height: 100%; }
+        .area-brace svg path { fill: none; stroke: var(--tc); stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+        .area-brace-label { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; white-space: nowrap; font-size: 8.5px; line-height: 1.15; font-weight: 800; color: var(--tc); text-shadow: 0 0 3px rgba(0,0,0,0.95); padding: 0 2px; }
+        .area-brace-label .area-names { color: #e2e8f0; font-weight: 700; font-size: 8px; }
+        .area-brace-label .area-range { color: #cbd5e1; font-weight: 700; font-size: 7.5px; }
+        .area-badge { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 9999px; background: var(--tc); color: #0f172a; font-size: 9px; font-weight: 900; text-shadow: none; }
+        body.area-off .area-brace { display: none; }
+        body.area-off .rack-box[data-team]::before { display: none; }
+
         /* ===== Static zone / room / machine boxes ===== */
         .zone-box { display:flex; align-items:center; justify-content:center; text-align:center; font-size: 8.5px; line-height:1.1; font-weight:700; color:#94a3b8; background: rgba(51,65,85,0.55); border: 1px dashed #475569; box-sizing:border-box; padding:2px; overflow:hidden; border-radius:2px; }
         .toilet-box { display:flex; align-items:center; justify-content:center; font-size: 8.5px; font-weight:700; color:#94a3b8; background: rgba(30,41,59,0.9); border: 1px solid #334155; box-sizing:border-box; }
@@ -392,6 +410,7 @@
                         <button onclick="closeToolsMenuThen(openScrapCheck)" class="tools-menu-item"><i class="fa-solid fa-recycle text-emerald-400"></i> <span data-i18n="scrapCheckBtn">เช็คงานเศษ</span></button>
                         <button onclick="closeToolsMenuThen(openRepackStats)" class="tools-menu-item"><i class="fa-solid fa-chart-column text-purple-400"></i> <span data-i18n="repackStatsBtn">สถิติ Repack</span></button>
                         <button onclick="closeToolsMenuThen(openItemCatalog)" class="tools-menu-item"><i class="fa-solid fa-boxes-stacked text-orange-400"></i> <span data-i18n="toolsCatalogBtn">ฐานข้อมูลไอเทม</span></button>
+                        <button onclick="closeToolsMenuThen(openAreaPanel)" class="tools-menu-item"><i class="fa-solid fa-people-group text-teal-400"></i> <span data-i18n="areaBtn">ผู้รับผิดชอบพื้นที่</span></button>
                         <div class="tools-menu-divider"></div>
                         <button onclick="closeToolsMenuThen(openRosterPanel)" class="tools-menu-item"><i class="fa-solid fa-user-shield text-sky-400"></i> <span data-i18n="rosterBtn">ผู้รับผิดชอบ STORE</span></button>
                         <button onclick="closeToolsMenuThen(openPinReqPanel)" class="tools-menu-item"><i class="fa-solid fa-key text-amber-400"></i> <span data-i18n="pinReqListTitle">คำขอเปลี่ยน PIN</span></button>
@@ -880,6 +899,35 @@
     </div>
 
     <!-- 🆕 STORE Roster Panel Modal (ต้อง login role supervisor/manager) -->
+    <!-- 🆕 ผู้รับผิดชอบพื้นที่ STORE (ดูรายชื่อได้เมื่อล็อกอิน) -->
+    <div id="areaModal" class="modal-overlay" onclick="closeAreaPanel(event)">
+        <div class="glass-panel rounded-3xl p-5 md:p-6 w-11/12 max-w-lg max-h-[90vh] overflow-y-auto custom-scroll shadow-2xl relative" onclick="event.stopPropagation()">
+            <div class="flex justify-between items-center mb-3">
+                <h3 class="text-lg font-black text-[var(--text-main)] flex items-center gap-2"><i class="fa-solid fa-people-group text-teal-400"></i> <span data-i18n="areaTitle">ผู้รับผิดชอบพื้นที่ STORE</span></h3>
+                <button onclick="closeAreaPanel()" class="text-[var(--text-sub)] hover:text-red-500 transition-colors p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-bold text-[var(--text-main)] mb-3 cursor-pointer select-none">
+                <input type="checkbox" id="areaToggle" onchange="setAreaOverlay(this.checked)" class="w-4 h-4 accent-teal-500">
+                <span data-i18n="areaShowOnMap">แสดงโซนผู้รับผิดชอบบนผัง</span>
+            </label>
+            <div id="areaLoginHint" class="hidden glass-input rounded-2xl p-3 mb-3 text-center">
+                <div class="text-[11px] font-bold text-[var(--text-sub)] mb-2"><i class="fa-solid fa-lock mr-1"></i><span data-i18n="areaLoginHint">ล็อกอินด้วยรหัสพนักงานเพื่อดูรายชื่อผู้รับผิดชอบ</span></div>
+                <button onclick="areaLoginToView()" class="bg-gradient-to-r from-sky-500 to-blue-600 text-white font-black px-4 py-2 rounded-xl text-xs shadow-lg active:scale-95 transition-all"><i class="fa-solid fa-id-badge mr-1"></i><span data-i18n="areaLoginBtn">ล็อกอินดูรายชื่อ</span></button>
+            </div>
+            <div id="areaList" class="space-y-2"></div>
+            <div class="glass-input rounded-2xl p-3 mt-3">
+                <div class="text-[11px] font-black text-[var(--text-main)] mb-1.5"><i class="fa-solid fa-clipboard-check text-emerald-400 mr-1"></i><span data-i18n="areaDutiesTitle">หน้าที่ของผู้รับผิดชอบพื้นที่</span></div>
+                <ul class="text-[11px] text-[var(--text-sub)] space-y-1 list-disc pl-4">
+                    <li data-i18n="areaDuty1">ดูแลความเรียบร้อยของพื้นที่วางงานและเศษ ตรวจว่าวางงานถูกต้องหรือไม่</li>
+                    <li data-i18n="areaDuty2">นำงานลงวางพื้นให้เรียบ ไม่ให้อยู่บนพาเลท</li>
+                    <li data-i18n="areaDuty3">นี่คือการแบ่งความรับผิดชอบเท่านั้น ไม่ได้ห้ามเก็บงานนอกพื้นที่ของตัวเอง ตอนรับงานเข้าสโตร์ใครก็เก็บได้ทุกพื้นที่</li>
+                    <li data-i18n="areaDuty4">ห้ามวางงาน NG ไว้ข้างลิฟต์ ให้นำลงมาเบิกและวางที่จุดรับเข้า แจ้งหัวหน้ากะ เพื่อให้ QC นำไปลงของเสียในแต่ละวัน</li>
+                    <li data-i18n="areaDuty5">จัด Layout เสร็จแล้ว ให้ผู้ทำถ่ายรูปส่งลงกลุ่ม เพื่อให้หัวหน้าทราบว่าใครทำอะไร</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
     <div id="rosterModal" class="modal-overlay" onclick="closeRosterPanel(event)">
         <div class="glass-panel rounded-3xl p-5 md:p-6 w-11/12 max-w-lg max-h-[90vh] overflow-y-auto custom-scroll shadow-2xl relative" onclick="event.stopPropagation()">
             <div class="flex justify-between items-center mb-4">
@@ -1031,6 +1079,8 @@
         function initLayout() {
             renderFloor('floor1-layer', FLOOR1_DATA);
             renderFloor('floor2-layer', FLOOR2_DATA);
+            applyAreaToggle();
+            renderAreaOverlay();
         }
 
         // ==========================================
@@ -1640,6 +1690,8 @@
             localStorage.removeItem('wms_staff_last_active');
             localStorage.removeItem('wms_staff_verified');
             localStorage.removeItem('wms_staff_token');
+            areaNames = null;
+            if (typeof renderAreaOverlay === 'function') renderAreaOverlay();
             updateStaffStatusUI();
         }
 
@@ -1754,6 +1806,7 @@
                 localStorage.setItem('wms_staff_token', data.token);
                 localStorage.setItem('wms_staff_verified', 'true');
                 document.getElementById('staffPinInput').value = '';
+                fetchAreaNames();
                 updateStaffStatusUI();
                 document.getElementById('staffIdModal').classList.remove('active');
 
@@ -1762,6 +1815,8 @@
                     pendingStaffAction = null;
                     if (action.type === 'viewIssues') {
                         openIssuesPanelContent();
+                    } else if (action.type === 'viewAreas') {
+                        openAreaPanelContent();
                     } else if (action.type === 'viewRoster') {
                         openRosterPanelContent();
                     } else if (action.type === 'viewPinReq') {
@@ -3364,7 +3419,7 @@
         }
 
         document.addEventListener("DOMContentLoaded", () => {
-            initLayout(); resize3D(); fetchAllData(); changeLanguage(currentLang); refreshIssuesBadge();
+            initLayout(); resize3D(); fetchAllData(); changeLanguage(currentLang); refreshIssuesBadge(); fetchAreaNames();
             updateStaffStatusUI();
             // ✅ เช็กทุก 30 วินาทีว่ารหัสพนักงานหมดอายุ (idle เกิน 15 นาที) หรือยัง ถ้าหมดจะล้างอัตโนมัติและซ่อนปุ่มออกจากระบบ
             setInterval(updateStaffStatusUI, 30 * 1000);
@@ -3462,6 +3517,162 @@
         Object.assign(translations.mm, { pinForgotLink: "PIN မေ့သွားသည် / PIN ပြောင်းရန် တောင်းဆိုမည်", pinReqTitle: "PIN ပြောင်းရန် တောင်းဆိုခြင်း", pinReqDesc: "လိုချင်သော PIN အသစ် (ဂဏန်း ၄-၈ လုံး) ထည့်ပြီး ကြီးကြပ်ရေးမှူးအား ခွင့်ပြုခိုင်းပါ။ ခွင့်မပြုမီ PIN အဟောင်းကို သုံးနိုင်သည်", pinReqNewPh: "PIN အသစ် (ဂဏန်း ၄-၈ လုံး)", pinReqNew2Ph: "PIN အသစ်ကို ထပ်မံရိုက်ပါ", pinReqSubmit: "တောင်းဆိုမည်", pinReqBad: "PIN သည် ဂဏန်း ၄-၈ လုံး ဖြစ်ရမည်", pinReqMismatch: "PIN နှစ်ခု မတူညီပါ", pinReqTooFast: "မကြာမီ ထပ်တောင်းဆိုနေသည်။ ခဏစောင့်ပြီး ပြန်ကြိုးစားပါ", pinReqSent: "တောင်းဆိုပြီးပါပြီ။ ကြီးကြပ်ရေးမှူးအား ခွင့်ပြုခိုင်းပါ (ခွင့်မပြုမီ PIN အဟောင်းသုံးနိုင်သည်)", pinReqListTitle: "PIN ပြောင်းရန် တောင်းဆိုမှုများ", pinReqListHint: "ခွင့်မပြုမီ တောင်းဆိုသူကို ကိုယ်တိုင် အတည်ပြုပါ။ တောင်းဆိုမှုသည် ၂၄ နာရီအကြာတွင် သက်တမ်းကုန်မည်", pinReqEmpty: "ခွင့်ပြုရန် စောင့်ဆိုင်းနေသော တောင်းဆိုမှု မရှိပါ", pinReqOwn: "သင့်ကိုယ်ပိုင်တောင်းဆိုမှု ဖြစ်သဖြင့် အခြားကြီးကြပ်ရေးမှူးတစ်ဦး ခွင့်ပြုရမည်", pinReqApprove: "ခွင့်ပြုမည်", pinReqReject: "ငြင်းပယ်မည်", pinReqApproveConfirm: "တောင်းဆိုသူကို အတည်ပြုပြီးပါပြီ။ {id} ၏ PIN အသစ်ကို ခွင့်ပြုမလား?", pinReqRejectConfirm: "{id} ၏ တောင်းဆိုမှုကို ငြင်းပယ်မလား?", pinReqGone: "ဤတောင်းဆိုမှု မတွေ့တော့ပါ (သက်တမ်းကုန်ခြင်း သို့မဟုတ် ဆောင်ရွက်ပြီးခြင်း ဖြစ်နိုင်သည်)", pinReqApproved: "ခွင့်ပြုပြီးပါပြီ။ PIN အသစ်ကို ချက်ချင်းသုံးနိုင်သည်", pinReqRejected: "တောင်းဆိုမှုကို ငြင်းပယ်လိုက်ပါပြီ" });
         Object.assign(translations.en, { pinForgotLink: "Forgot PIN / Request PIN change", pinReqTitle: "Request PIN change", pinReqDesc: "Choose the new PIN you want (4-8 digits), then ask a supervisor to approve it. Your old PIN keeps working until approved.", pinReqNewPh: "New PIN (4-8 digits)", pinReqNew2Ph: "Confirm new PIN", pinReqSubmit: "Send request", pinReqBad: "PIN must be 4-8 digits", pinReqMismatch: "The two PINs do not match", pinReqTooFast: "Too many requests. Please wait a moment and try again.", pinReqSent: "Request sent. Please ask a supervisor to approve it (your old PIN works until then).", pinReqListTitle: "PIN change requests", pinReqListHint: "Verify the requester in person before approving. Requests expire after 24 hours.", pinReqEmpty: "No requests waiting for approval", pinReqOwn: "This is your own request. Another supervisor must approve it.", pinReqApprove: "Approve", pinReqReject: "Reject", pinReqApproveConfirm: "I have verified the requester. Approve the new PIN for {id}?", pinReqRejectConfirm: "Reject the request from {id}?", pinReqGone: "Request not found (it may have expired or been handled already)", pinReqApproved: "Approved. The new PIN works immediately.", pinReqRejected: "Request rejected" });
 
+        // ==========================================
+        // 🆕 ผู้รับผิดชอบพื้นที่ (Area Owners)
+        //  - วงเล็บ } + ป้ายทีม + แถบสีบนช่อง แสดงให้ทุกคนเห็น (ไม่มีชื่อคน)
+        //  - ชื่อผู้รับผิดชอบ (คู่กะ A/B) โหลดจาก RPC area_teams_list ต้องล็อกอินเท่านั้น (ตรวจสิทธิ์ที่ฐานข้อมูล)
+        //  - แก้ชื่อ: RPC area_team_save (supervisor/manager) หรือแก้ตาราง private.area_teams
+        // ==========================================
+        function areaIds(from, to) { const a = []; for (let n = from; n <= to; n++) a.push('A2-' + String(n).padStart(2, '0')); return a; }
+        const AREA_TEAMS = [
+            { team: 1, color: '#F2B705', range: 'A2-01~03', ovenBack: true, ids: areaIds(1, 3).concat(['OVEN-BACK-F1']),
+              braces: [ { f: 2, c1: 9, c2: 14, r1: 29, r2: 30, side: 'b', primary: true }, { f: 1, c1: 41, c2: 45, r1: 29, r2: 30, side: 'b', oven: true } ] },
+            { team: 2, color: '#1B998B', range: 'A2-04~19', ids: areaIds(4, 19),
+              braces: [ { f: 2, c1: 19, c2: 38, r1: 29, r2: 30, side: 'b', primary: true }, { f: 2, c1: 39, c2: 40, r1: 18, r2: 20, side: 'r' } ] },
+            { team: 3, color: '#3D85C6', range: 'A2-20~35', ids: areaIds(20, 35),
+              braces: [ { f: 2, c1: 9, c2: 30, r1: 13, r2: 14, side: 't', primary: true } ] },
+            { team: 4, color: '#9B5DE5', range: 'A2-36~50', ids: areaIds(36, 50),
+              braces: [ { f: 2, c1: 17, c2: 38, r1: 7, r2: 8, side: 't', primary: true }, { f: 2, c1: 39, c2: 40, r1: 15, r2: 17, side: 'r' } ] },
+            { team: 5, color: '#E63946', range: 'A2-51~65', ids: areaIds(51, 65),
+              braces: [ { f: 2, c1: 9, c2: 16, r1: 7, r2: 8, side: 't', primary: true }, { f: 2, c1: 1, c2: 7, r1: 13, r2: 14, side: 't' },
+                        { f: 2, c1: 1, c2: 2, r1: 5, r2: 12, side: 'l' }, { f: 2, c1: 9, c2: 10, r1: 1, r2: 3, side: 'r' } ] }
+        ];
+        var areaNames = null; // { team_no: {a_name, b_name, ...} } — มีค่าเฉพาะตอนล็อกอิน
+
+        function areaShortName(n) {
+            if (!n) return '';
+            const parts = String(n).trim().split(/\s+/).filter(p => !/^(MR|MRS|MS|MG|U|DAW)\.?$/i.test(p));
+            if (!parts.length) return String(n);
+            return /^[\x00-\x7F]/.test(parts[0]) ? parts.slice(0, 2).join(' ') : parts[0];
+        }
+        function areaBraceSvg(side) {
+            const horiz = (side === 'b' || side === 't');
+            const d = horiz ? 'M1,1 Q1,5 8,5 L45,5 Q50,5 50,9 Q50,5 55,5 L92,5 Q99,5 99,1'
+                            : 'M1,1 Q5,1 5,8 L5,45 Q5,50 9,50 Q5,50 5,55 L5,92 Q5,99 1,99';
+            const vb = horiz ? '0 0 100 10' : '0 0 10 100';
+            const tf = side === 't' ? 'transform:scaleY(-1)' : side === 'l' ? 'transform:scaleX(-1)' : '';
+            return `<svg viewBox="${vb}" preserveAspectRatio="none" style="${tf}"><path d="${d}"/></svg>`;
+        }
+        function renderAreaOverlay() {
+            const t = translations[currentLang] || translations.th;
+            ['floor1-layer', 'floor2-layer'].forEach(id => { const el = document.getElementById(id); if (el) el.querySelectorAll('.area-brace').forEach(n => n.remove()); });
+            AREA_TEAMS.forEach(T => {
+                T.ids.forEach(id => { const b = document.getElementById('box-' + id); if (b) { b.setAttribute('data-team', T.team); b.style.setProperty('--tc', T.color); } });
+                const info = areaNames && areaNames[T.team];
+                T.braces.forEach(br => {
+                    const layer = document.getElementById(br.f === 1 ? 'floor1-layer' : 'floor2-layer');
+                    if (!layer) return;
+                    let label;
+                    if (br.oven) label = `<span><b>${t.areaTeam} ${T.team}</b> <span class="area-range">${t.areaOvenBack}</span></span>`;
+                    else if (br.primary) label = `<span><b>${t.areaTeam} ${T.team}</b> <span class="area-range">${T.range}</span></span>` +
+                        (info ? `<span class="area-names">A ${escapeHtmlLite(areaShortName(info.a_name))}</span><span class="area-names">B ${escapeHtmlLite(areaShortName(info.b_name))}</span>` : '');
+                    else label = `<span class="area-badge">${T.team}</span>`;
+                    const d = document.createElement('div');
+                    d.className = 'area-brace side-' + br.side;
+                    d.style.cssText = `grid-column:${br.c1} / ${br.c2 + 1}; grid-row:${br.r1} / ${br.r2 + 1}; --tc:${T.color};`;
+                    d.innerHTML = areaBraceSvg(br.side) + `<div class="area-brace-label">${label}</div>`;
+                    layer.appendChild(d);
+                });
+            });
+        }
+        function applyAreaToggle() {
+            let off = false;
+            try { off = localStorage.getItem('wms_area_on') === '0'; } catch (e) { }
+            document.body.classList.toggle('area-off', off);
+            const c = document.getElementById('areaToggle'); if (c) c.checked = !off;
+        }
+        function setAreaOverlay(on) {
+            try { localStorage.setItem('wms_area_on', on ? '1' : '0'); } catch (e) { }
+            applyAreaToggle();
+        }
+        async function fetchAreaNames() {
+            if (!isStaffVerified()) { areaNames = null; renderAreaOverlay(); return; }
+            const token = localStorage.getItem('wms_staff_token');
+            if (!token) return;
+            const { data, error } = await sbClient.rpc('area_teams_list', { p_token: token });
+            if (error) {
+                if ((error.message || '').indexOf('unauthorized') !== -1) clearStaffSession();
+                else console.error(error);
+                return;
+            }
+            areaNames = {};
+            (data || []).forEach(r => { areaNames[r.team_no] = r; });
+            renderAreaOverlay();
+            if (document.getElementById('areaModal').classList.contains('active')) renderAreaPanel();
+        }
+        function openAreaPanel() { openAreaPanelContent(); }
+        async function openAreaPanelContent() {
+            applyAreaToggle();
+            document.getElementById('areaModal').classList.add('active');
+            renderAreaPanel();
+            if (isStaffVerified()) { touchStaffSession(); if (!areaNames) await fetchAreaNames(); }
+        }
+        function closeAreaPanel(e) { document.getElementById('areaModal').classList.remove('active'); }
+        function areaLoginToView() {
+            pendingStaffAction = { type: 'viewAreas' };
+            document.getElementById('staffIdInput').value = '';
+            document.getElementById('areaModal').classList.remove('active');
+            openStaffIdModal();
+        }
+        function renderAreaPanel() {
+            const t = translations[currentLang] || translations.th;
+            const verified = isStaffVerified();
+            document.getElementById('areaLoginHint').classList.toggle('hidden', verified);
+            document.getElementById('areaList').innerHTML = AREA_TEAMS.map(T => {
+                const info = areaNames && areaNames[T.team];
+                const range = T.range + (T.ovenBack ? ' + ' + t.areaOvenBack : '');
+                let names;
+                if (!verified) names = `<div class="text-[11px] text-[var(--text-sub)] opacity-70"><i class="fa-solid fa-lock mr-1"></i>***</div>`;
+                else if (!info) names = `<div class="text-[11px] text-[var(--text-sub)]">${t.areaNoNames}</div>`;
+                else names = `<div class="text-[12px] font-bold text-[var(--text-main)]"><span class="inline-block w-12 text-[10px] text-[var(--text-sub)]">${t.areaShiftA}</span>${escapeHtmlLite(info.a_name || '-')}</div>` +
+                             `<div class="text-[12px] font-bold text-[var(--text-main)]"><span class="inline-block w-12 text-[10px] text-[var(--text-sub)]">${t.areaShiftB}</span>${escapeHtmlLite(info.b_name || '-')}</div>`;
+                return `<div class="glass-input rounded-2xl p-3" style="border-left:5px solid ${T.color}">
+                    <div class="flex items-center gap-2 mb-1"><span class="area-badge" style="--tc:${T.color}">${T.team}</span><span class="text-sm font-black text-[var(--text-main)]">${t.areaTeam} ${T.team}</span><span class="text-[11px] font-bold text-[var(--text-sub)]">${range}</span></div>
+                    ${names}</div>`;
+            }).join('');
+        }
+
+        Object.assign(translations.th, {
+            areaBtn: "ผู้รับผิดชอบพื้นที่", areaTitle: "ผู้รับผิดชอบพื้นที่ STORE", areaShowOnMap: "แสดงโซนผู้รับผิดชอบบนผัง", areaTeam: "ทีม", areaOvenBack: "หลังตู้อบ ชั้น 1",
+            areaShiftA: "กะ A", areaShiftB: "กะ B", areaNoNames: "ยังไม่ได้กำหนดชื่อ", areaLoginHint: "ล็อกอินด้วยรหัสพนักงานเพื่อดูรายชื่อผู้รับผิดชอบ", areaLoginBtn: "ล็อกอินดูรายชื่อ",
+            areaDutiesTitle: "หน้าที่ของผู้รับผิดชอบพื้นที่",
+            areaDuty1: "ดูแลความเรียบร้อยของพื้นที่วางงานและเศษ ตรวจว่าวางงานถูกต้องหรือไม่",
+            areaDuty2: "นำงานลงวางพื้นให้เรียบ ไม่ให้อยู่บนพาเลท",
+            areaDuty3: "นี่คือการแบ่งความรับผิดชอบเท่านั้น ไม่ได้ห้ามเก็บงานนอกพื้นที่ของตัวเอง ตอนรับงานเข้าสโตร์ใครก็เก็บได้ทุกพื้นที่",
+            areaDuty4: "ห้ามวางงาน NG ไว้ข้างลิฟต์ ให้นำลงมาเบิกและวางที่จุดรับเข้า แจ้งหัวหน้ากะ เพื่อให้ QC นำไปลงของเสียในแต่ละวัน",
+            areaDuty5: "จัด Layout เสร็จแล้ว ให้ผู้ทำถ่ายรูปส่งลงกลุ่ม เพื่อให้หัวหน้าทราบว่าใครทำอะไร"
+        });
+        Object.assign(translations.zh, {
+            areaBtn: "區域負責人", areaTitle: "STORE 區域負責人", areaShowOnMap: "在平面圖上顯示負責區域", areaTeam: "組別", areaOvenBack: "烤箱後方（1樓）",
+            areaShiftA: "A 班", areaShiftB: "B 班", areaNoNames: "尚未指定人員", areaLoginHint: "請以員工編號登入以查看負責人名單", areaLoginBtn: "登入查看名單",
+            areaDutiesTitle: "區域負責人職責",
+            areaDuty1: "負責維護所屬區域（含零料）的整齊，檢查貨物擺放是否正確",
+            areaDuty2: "貨物要放在地面並排放整齊，不可放在棧板上",
+            areaDuty3: "這只是劃分責任區，並非不能放其他區域；收貨入庫時任何人都可放任何區域",
+            areaDuty4: "NG 品不可放在貨梯旁，請搬下來領出並放在收貨點，通知班長，以便 QC 每天登記報廢",
+            areaDuty5: "整理 Layout 後，由執行者拍照傳到群組，讓主管知道誰做了什麼"
+        });
+        Object.assign(translations.mm, {
+            areaBtn: "နေရာတာဝန်ခံများ", areaTitle: "STORE နေရာတာဝန်ခံများ", areaShowOnMap: "မြေပုံပေါ်တွင် တာဝန်ယူရာဇုန်များ ပြရန်", areaTeam: "အဖွဲ့", areaOvenBack: "မီးဖိုနောက်ဘက် (ထပ် ၁)",
+            areaShiftA: "Shift A", areaShiftB: "Shift B", areaNoNames: "အမည် မသတ်မှတ်ရသေးပါ", areaLoginHint: "တာဝန်ခံအမည်များ ကြည့်ရန် ဝန်ထမ်းကုဒ်ဖြင့် ဝင်ပါ", areaLoginBtn: "အမည်ကြည့်ရန် ဝင်မည်",
+            areaDutiesTitle: "နေရာတာဝန်ခံ၏ တာဝန်များ",
+            areaDuty1: "တာဝန်ယူသော နေရာ၏ ကုန်ပစ္စည်းနှင့် အစအနများ သပ်ရပ်မှုကို ဂရုစိုက်ပါ၊ ကုန်ပစ္စည်း မှန်ကန်စွာ ထားထားခြင်း ရှိမရှိ စစ်ပါ",
+            areaDuty2: "ကုန်ပစ္စည်းများကို ပါလက်ပေါ်တွင် မထားဘဲ ကြမ်းပြင်ပေါ် ညီညာစွာ ချထားပါ",
+            areaDuty3: "ဤသည်မှာ တာဝန်ခွဲဝေမှုသာ ဖြစ်ပါသည်။ မိမိနေရာပြင်ပတွင် ကုန်ပစ္စည်း မသိမ်းရဟု မဆိုလိုပါ။ စတိုးသို့ ကုန်ပစ္စည်းလက်ခံချိန်တွင် မည်သူမဆို မည်သည့်နေရာတွင်မဆို သိမ်းနိုင်ပါသည်",
+            areaDuty4: "NG ပစ္စည်းကို ဓာတ်လှေကားဘေးတွင် မထားပါနှင့်။ ဆင်းယူ၍ လက်ခံရာနေရာတွင်ထားပြီး Shift ခေါင်းဆောင်ကို အကြောင်းကြားပါ၊ QC က နေ့စဉ် ဆုံးရှုံးပစ္စည်းအဖြစ် မှတ်တမ်းတင်နိုင်ရန် ဖြစ်သည်",
+            areaDuty5: "Layout စီစဉ်ပြီးပါက လုပ်ဆောင်သူက ဓာတ်ပုံရိုက်၍ group တွင် ပို့ပါ၊ ဘယ်သူ ဘာလုပ်သည်ကို ခေါင်းဆောင်သိနိုင်ရန် ဖြစ်သည်"
+        });
+        Object.assign(translations.en, {
+            areaBtn: "Area owners", areaTitle: "STORE area owners", areaShowOnMap: "Show owner zones on the map", areaTeam: "Team", areaOvenBack: "Behind ovens (F1)",
+            areaShiftA: "Shift A", areaShiftB: "Shift B", areaNoNames: "No names assigned yet", areaLoginHint: "Log in with your staff ID to see who is responsible", areaLoginBtn: "Log in to see names",
+            areaDutiesTitle: "Duties of area owners",
+            areaDuty1: "Keep your area (including scrap bags) tidy and check that items are placed correctly",
+            areaDuty2: "Put items on the floor neatly, not on pallets",
+            areaDuty3: "This only splits who looks after each area. It does not mean you cannot store items outside your area: when receiving into the store, anyone may put items in any area",
+            areaDuty4: "Do not leave NG items beside the lift. Bring them down, issue them and place them at the receiving point, then tell the shift leader so QC can record the scrap each day",
+            areaDuty5: "After rearranging the layout, the person who did it posts a photo in the group so the leader knows who did what"
+        });
+
         function changeLanguage(lang) {
             if (!translations[lang]) return;
             currentLang = lang;
@@ -3478,6 +3689,7 @@
                 const key = el.getAttribute("data-i18n-placeholder");
                 if (t[key] !== undefined) el.setAttribute("placeholder", t[key]);
             });
+            if (typeof renderAreaOverlay === 'function') renderAreaOverlay();
         }
 </script>
 </body>

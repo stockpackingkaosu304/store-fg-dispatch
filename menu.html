@@ -6,7 +6,7 @@
     <title>WMS Main Menu - Premium</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <!-- 🎨 Custom Styles สำหรับความ Premium -->
     <style>
         :root {
@@ -77,7 +77,7 @@
     </div>
 
     <div class="glass-panel w-full max-w-md rounded-3xl overflow-hidden relative z-10">
-        
+
         <div class="p-8 text-center relative overflow-hidden">
             <div class="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-32 bg-sky-500/20 rounded-full blur-2xl"></div>
            <div class="relative inline-flex items-center justify-center h-24 mb-6 group cursor-pointer">
@@ -89,7 +89,7 @@
         </div>
 
         <div class="p-6 pt-0 space-y-4">
-            
+
             <button onclick="goToLayout()" class="glass-card w-full rounded-2xl p-4 flex items-center gap-5 group text-left relative overflow-hidden active:scale-95">
                 <div class="absolute inset-0 bg-gradient-to-r from-sky-500/10 to-transparent translate-x-[-100%] group-hover:translate-x-0 transition-transform duration-500"></div>
                 <div class="w-14 h-14 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center text-2xl group-hover:bg-sky-500 group-hover:text-white transition-all shadow-inner">
@@ -107,6 +107,14 @@
                     <i class="fa-solid fa-file-lines group-hover:animate-pulse"></i>
                     <span data-i18n="menuNoticeLink">สำหรับหัวหน้างาน: ใบติดต่องาน (Job Notices)</span>
                     <span id="noticeBadge" class="hidden absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-black rounded-full min-w-[17px] h-[17px] px-1 items-center justify-center border-2 border-[var(--glass-bg)] animate-pulse">0</span>
+                </button>
+            </div>
+
+            <!-- 🆕 เครื่องมือวัด / สอบเทียบ (พนักงานทุกคนดูได้ หัวหน้า-ผู้จัดการบันทึกได้) -->
+            <div class="pb-2 text-center">
+                <button onclick="openLoginModal('instruments.html')" class="group inline-flex items-center gap-2 text-xs font-semibold text-[var(--text-sub)] hover:text-[var(--text-main)] transition-colors py-2 px-4 rounded-full hover:bg-black/5">
+                    <i class="fa-solid fa-ruler-combined"></i>
+                    <span data-i18n="menuInstLink">เครื่องมือวัด / สอบเทียบ (Instruments)</span>
                 </button>
             </div>
 
@@ -179,10 +187,11 @@
         const savedTheme = localStorage.getItem('wms_theme') || 'dark';
         changeTheme(savedTheme);
 
-        let targetPage = ""; 
-        let modalDescKey = "loginDescDispatch"; 
+        let targetPage = "";
+        let modalDescKey = "loginDescDispatch";
 
         // หน้าที่ต้องมี role = supervisor/manager เท่านั้นถึงจะเข้าได้ (เพิ่มหน้าใหม่ต่อท้าย array นี้ได้เลย)
+        // หมายเหตุ: instruments.html ไม่อยู่ในรายการนี้ เพราะพนักงานทุกคนดูได้ (สิทธิ์บันทึก/แก้ไขจำกัดหัวหน้า+ผู้จัดการที่ฐานข้อมูล)
         const SUPERVISOR_ONLY_PAGES = ['notices.html'];
 
         var sbClient = null;
@@ -305,6 +314,7 @@
                 appTitle: "KAOSU WMS", appDesc: "Smart Warehouse System",
                 menuLayout: "แผนผังคลังสินค้า", menuLayoutDesc: "ดูสถานะพื้นที่ว่างแบบ Real-time",
                 menuNoticeLink: "สำหรับหัวหน้างาน: ใบติดต่องาน (Job Notices)",
+                menuInstLink: "เครื่องมือวัด / สอบเทียบ (Instruments)",
                 loginTitle: "ยืนยันตัวตน", loginDescDispatch: "กรุณากรอกรหัสพนักงาน (Staff ID) ของคุณเพื่อเข้าใช้งาน",
                 loginDescReport: "หน้านี้สำหรับหัวหน้างานเท่านั้น กรุณากรอกรหัสพนักงานของท่าน",
                 staffIdPh: "เช่น EMP001", btnLogin: "เข้าสู่ระบบ", btnLoginLoading: "ตรวจสอบข้อมูล...",
@@ -316,6 +326,7 @@
                 appTitle: "KAOSU 倉儲系統", appDesc: "智能庫存管理系統",
                 menuLayout: "倉庫佈局", menuLayoutDesc: "實時查看可用空間",
                 menuNoticeLink: "主管專用：工作通知單 (Job Notices)",
+                menuInstLink: "量測儀器 / 校正 (Instruments)",
                 loginTitle: "身份驗證", loginDescDispatch: "請輸入您的員工編號 (Staff ID)",
                 loginDescReport: "此頁面僅供主管使用，請輸入編號",
                 staffIdPh: "例如 EMP001", btnLogin: "登入系統", btnLoginLoading: "驗證中...",
@@ -327,6 +338,7 @@
                 appTitle: "KAOSU WMS", appDesc: "စမတ်ကုန်လှောင်ရုံစနစ်",
                 menuLayout: "ကုန်လှောင်ရုံပုံစံ", menuLayoutDesc: "နေရာလွတ်များကို အချိန်နှင့်တပြေးညီ ကြည့်ရန်",
                 menuNoticeLink: "မန်နေဂျာအတွက်: အလုပ်ဆက်သွယ်ရေးစာများ",
+                menuInstLink: "တိုင်းတာရေးကိရိယာ / Calibration",
                 loginTitle: "အကောင့်ဝင်ရန်", loginDescDispatch: "သင်၏ ဝန်ထမ်းကုဒ် (Staff ID) ကို ထည့်ပါ",
                 loginDescReport: "ဤစာမျက်နှာသည် မန်နေဂျာများအတွက်သာ ဖြစ်သည်။",
                 staffIdPh: "ဥပမာ EMP001", btnLogin: "စနစ်ထဲသို့ဝင်ရန်", btnLoginLoading: "စစ်ဆေးနေသည်...",
@@ -338,6 +350,7 @@
                 appTitle: "KAOSU WMS", appDesc: "Smart Warehouse System",
                 menuLayout: "Store Layout", menuLayoutDesc: "View real-time space status",
                 menuNoticeLink: "For Supervisor: Job Notices",
+                menuInstLink: "Instruments / Calibration",
                 loginTitle: "Authentication", loginDescDispatch: "Please enter your Staff ID to continue",
                 loginDescReport: "Supervisors only. Please enter your Staff ID",
                 staffIdPh: "e.g. EMP001", btnLogin: "Login", btnLoginLoading: "Checking...",

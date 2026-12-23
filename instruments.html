@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         :root {
             --bg-gradient: linear-gradient(-45deg, #f1f5f9, #e2e8f0, #cbd5e1, #f8fafc);
@@ -190,6 +191,12 @@
         </div>
     </div>
 
+    <!-- Excel: ส่งออก (ทุกคน) / นำเข้า-อัปเดต (หัวหน้า-ผู้จัดการ) -->
+    <div class="flex gap-2">
+        <button onclick="openExportModal()" class="flex-1 btn-ghost font-bold py-3 rounded-2xl text-sm"><i class="fa-solid fa-file-excel text-emerald-500 mr-1.5"></i><span data-i18n="btnExport">ส่งออก Excel</span></button>
+        <button id="btnImportOpen" onclick="openImportModal()" class="hidden flex-1 btn-ghost font-bold py-3 rounded-2xl text-sm"><i class="fa-solid fa-file-arrow-up text-sky-500 mr-1.5"></i><span data-i18n="btnImport">อัปเดตจาก Excel</span></button>
+    </div>
+
     <div class="relative min-h-[200px]">
         <div id="loadingState" class="absolute inset-0 z-20 flex flex-col items-center justify-center transition-opacity duration-300">
             <div class="w-10 h-10 border-[3px] border-sky-500/25 border-t-sky-500 rounded-full animate-spin mb-3"></div>
@@ -280,6 +287,35 @@
     </div>
 </div>
 
+<!-- 📤 Export -->
+<div id="exportModal" class="modal-overlay" onclick="closeModal('exportModal')">
+    <div class="sheet material" onclick="event.stopPropagation()">
+        <div class="sheet-handle"></div>
+        <div class="flex justify-between items-center mb-3">
+            <h3 class="text-title"><i class="fa-solid fa-file-excel text-emerald-500 mr-2"></i><span data-i18n="exportTitle">ส่งออกเป็นไฟล์ Excel</span></h3>
+            <button onclick="closeModal('exportModal')" class="w-8 h-8 flex items-center justify-center rounded-full btn-ghost"><i class="fa-solid fa-xmark text-sm"></i></button>
+        </div>
+        <p class="text-footnote mb-3" data-i18n="exportHint">แต่ละไฟล์มี 2 ชีต: เครื่องมือ และ ประวัติสอบเทียบ (พร้อมคำแนะนำ) แก้ไขแล้วนำกลับมาอัปเดตเข้าระบบได้</p>
+        <div id="exportList" class="space-y-2"></div>
+        <p id="exportMsg" class="text-footnote mt-3 text-center"></p>
+    </div>
+</div>
+
+<!-- 📥 Import -->
+<div id="importModal" class="modal-overlay" onclick="closeModal('importModal')">
+    <div class="sheet material" onclick="event.stopPropagation()">
+        <div class="sheet-handle"></div>
+        <div class="flex justify-between items-center mb-3">
+            <h3 class="text-title"><i class="fa-solid fa-file-arrow-up text-sky-500 mr-2"></i><span data-i18n="impTitle">อัปเดตข้อมูลจากไฟล์ Excel</span></h3>
+            <button onclick="closeModal('importModal')" class="w-8 h-8 flex items-center justify-center rounded-full btn-ghost"><i class="fa-solid fa-xmark text-sm"></i></button>
+        </div>
+        <p class="text-footnote mb-3" data-i18n="impHint">ใช้ไฟล์ที่ส่งออกจากหน้านี้ แก้ไข/เพิ่มแถวแล้วเลือกไฟล์ ระบบจะแสดงตัวอย่างการเปลี่ยนแปลงให้ตรวจก่อนบันทึกจริง</p>
+        <input type="file" id="impFile" accept=".xlsx,.xls" onchange="onImportFile(event)" class="w-full glass-input rounded-2xl p-3 text-sm mb-3">
+        <div id="impPreview" class="text-xs"></div>
+        <button id="impApplyBtn" onclick="applyImport()" class="hidden w-full btn-solid green font-black py-3.5 rounded-2xl text-sm mt-3 disabled:opacity-50"><i class="fa-solid fa-floppy-disk mr-2"></i><span data-i18n="impApply">ยืนยันบันทึกเข้าระบบ</span></button>
+    </div>
+</div>
+
 <script>
 /* ===== Theme & glow ===== */
 function changeTheme(n) { document.body.setAttribute('data-theme', n); localStorage.setItem('wms_theme', n); }
@@ -319,6 +355,7 @@ function checkAccess() {
     document.getElementById('staffBadge').classList.remove('hidden');
     document.getElementById('staffBadge').classList.add('flex');
     document.getElementById('staffBadgeLabel').innerText = s.name;
+    document.getElementById('btnImportOpen').classList.toggle('hidden', !canEdit());
     return true;
 }
 
@@ -487,12 +524,228 @@ async function saveEdit() {
     closeModal('editModal'); await load(); openDetail(currentCode);
 }
 
+/* ===== Excel: ส่งออก / นำเข้า-อัปเดต ===== */
+const M_TH = { internal: 'ภายใน', external: 'ภายนอก', exempt: 'ไม่ต้องสอบเทียบ' };
+const S_TH = { active: 'ใช้งาน', cancelled: 'ยกเลิกใช้งาน' };
+const R_TH = { pass: 'ผ่าน', fail: 'ไม่ผ่าน' };
+const M_REV = { 'ภายใน': 'internal', 'internal': 'internal', 'ภายนอก': 'external', 'external': 'external', 'ไม่ต้องสอบเทียบ': 'exempt', 'exempt': 'exempt' };
+const S_REV = { 'ใช้งาน': 'active', 'active': 'active', 'ยกเลิกใช้งาน': 'cancelled', 'ยกเลิก': 'cancelled', 'cancelled': 'cancelled' };
+const R_REV = { 'ผ่าน': 'pass', 'pass': 'pass', 'ไม่ผ่าน': 'fail', 'fail': 'fail' };
+const DATE_KEYS = ['purchase_date', 'last_cal_date', 'next_due', 'cal_date'];
+const INST_COLS = [['code', 'รหัสเครื่องมือ', 16], ['type', 'ประเภท', 28], ['name', 'ชื่อเครื่องมือ', 34], ['model', 'รุ่น / ขนาด', 20], ['department', 'หน่วยงาน', 16],
+    ['freq_months', 'รอบสอบเทียบ (เดือน)', 14], ['resolution', 'ความละเอียด', 14], ['tolerance', 'ค่าความคลาดเคลื่อน', 16], ['method', 'วิธีสอบเทียบ', 14],
+    ['status', 'สถานะ', 14], ['purchase_date', 'วันที่ซื้อ', 13], ['last_cal_date', 'สอบเทียบล่าสุด', 14], ['next_due', 'ครบกำหนดครั้งต่อไป', 16], ['remark', 'หมายเหตุ', 40]];
+const REC_COLS = [['code', 'รหัสเครื่องมือ', 16], ['cal_date', 'วันที่สอบเทียบ', 14], ['result', 'ผล', 10], ['method', 'วิธี', 12],
+    ['calibrated_by', 'ผู้สอบเทียบ / หน่วยงาน', 24], ['cert_no', 'เลขที่ใบรับรอง', 20], ['next_due', 'ครบกำหนดครั้งต่อไป', 16], ['note', 'หมายเหตุ', 40]];
+const FLD_TH = { name: 'ชื่อ', model: 'รุ่น', department: 'หน่วยงาน', resolution: 'ความละเอียด', tolerance: 'ค่าคลาดเคลื่อน', remark: 'หมายเหตุ', method: 'วิธี', status: 'สถานะ', freq_months: 'รอบ(เดือน)', purchase_date: 'วันที่ซื้อ', next_due: 'ครบกำหนด' };
+
+function isoToSerial(iso) {
+    if (!iso) return null;
+    const p = String(iso).slice(0, 10).split('-').map(Number);
+    if (p.length !== 3 || p.some(isNaN)) return null;
+    return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / 86400000) + 25569;
+}
+function serialToIso(n) { return new Date(Math.round((n - 25569) * 86400000)).toISOString().slice(0, 10); }
+function todayCompact() { return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10).replace(/-/g, ''); }
+
+function cellVal(key, v) {
+    if (v == null || v === '') return null;
+    if (DATE_KEYS.indexOf(key) !== -1) return isoToSerial(v);
+    if (key === 'method') return M_TH[v] || v;
+    if (key === 'status') return S_TH[v] || v;
+    if (key === 'result') return R_TH[v] || v;
+    if (key === 'freq_months') return Number(v);
+    return v;
+}
+function buildSheet(cols, rows) {
+    const aoa = [cols.map(c => c[1])];
+    rows.forEach(r => aoa.push(cols.map(c => cellVal(c[0], r[c[0]]))));
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    cols.forEach((c, ci) => {
+        if (DATE_KEYS.indexOf(c[0]) === -1) return;
+        for (let ri = 1; ri < aoa.length; ri++) {
+            const cell = ws[XLSX.utils.encode_cell({ r: ri, c: ci })];
+            if (cell && typeof cell.v === 'number') cell.z = 'dd/mm/yyyy';
+        }
+    });
+    ws['!cols'] = cols.map(c => ({ wch: c[2] || 16 }));
+    return ws;
+}
+function guideSheet() {
+    const lines = [
+        ['คำแนะนำการแก้ไขไฟล์นี้แล้วนำกลับเข้าระบบ'],
+        [''],
+        ['1. ชีต "เครื่องมือ": แก้ข้อมูลเครื่องมือเดิมได้ (หน่วยงาน, รอบ, สถานะ, วันครบกำหนด, หมายเหตุ ฯลฯ) หรือเพิ่มแถวใหม่ (ต้องมี รหัส, ประเภท และ ชื่อ)'],
+        ['2. ชีต "ประวัติสอบเทียบ": เพิ่มแถวใหม่ต่อท้ายเมื่อมีการสอบเทียบครั้งใหม่ (รหัส, วันที่สอบเทียบ, ผล) ระบบจะคำนวณวันครบกำหนดครั้งต่อไปให้เองถ้าเว้นว่าง'],
+        ['3. อย่าแก้ "รหัสเครื่องมือ" ของแถวเดิม เพราะระบบจะมองเป็นเครื่องมือใหม่'],
+        ['4. คอลัมน์ "สอบเทียบล่าสุด" ระบบคำนวณจากประวัติ ไม่ต้องแก้ในชีตเครื่องมือ'],
+        ['5. ช่องที่เว้นว่างหมายถึงไม่เปลี่ยนค่าเดิม'],
+        ['6. วันที่พิมพ์เป็น วัน/เดือน/ปี ค.ศ. เช่น 12/11/2027 ค่าที่ใช้ได้: วิธี = ภายใน / ภายนอก / ไม่ต้องสอบเทียบ, สถานะ = ใช้งาน / ยกเลิกใช้งาน, ผล = ผ่าน / ไม่ผ่าน'],
+        ['7. นำไฟล์กลับเข้าระบบที่ปุ่ม "อัปเดตจาก Excel" ระบบจะแสดงตัวอย่างการเปลี่ยนแปลงให้ตรวจก่อนบันทึกจริง (เฉพาะหัวหน้างาน/ผู้จัดการ)']
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(lines);
+    ws['!cols'] = [{ wch: 140 }];
+    return ws;
+}
+function downloadWorkbook(instruments, records, label) {
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, buildSheet(INST_COLS, instruments), 'เครื่องมือ');
+    XLSX.utils.book_append_sheet(wb, buildSheet(REC_COLS, records), 'ประวัติสอบเทียบ');
+    XLSX.utils.book_append_sheet(wb, guideSheet(), 'คำแนะนำ');
+    const safe = String(label).replace(/[\\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim();
+    XLSX.writeFile(wb, 'เครื่องมือวัด_' + safe + '_' + todayCompact() + '.xlsx');
+}
+
+let exportCache = null;
+async function openExportModal() {
+    const s = getSession(); if (!s) { checkAccess(); return; }
+    touchSession();
+    document.getElementById('exportMsg').innerText = '';
+    const types = [...new Map(all.map(i => [i.type_id, i.type])).entries()];
+    const row = (onclick, icon, text, sub) => `<button onclick="${onclick}" class="w-full btn-ghost rounded-2xl px-4 py-3 text-left flex items-center gap-3"><i class="fa-solid ${icon} text-emerald-500"></i><span class="flex-1"><span class="text-sm font-bold block">${text}</span>${sub ? `<span class="text-footnote">${sub}</span>` : ''}</span><i class="fa-solid fa-download text-[var(--text-sub)] text-xs"></i></button>`;
+    let h = row("doExport('one',null)", 'fa-layer-group', tr('exportAllOne'), tr('exportAllOneSub')) + row("doExport('split',null)", 'fa-copy', tr('exportAllSplit'), tr('exportAllSplitSub'));
+    h += `<div class="text-subhead pt-2">${tr('exportByCat')}</div>`;
+    h += types.map(([id, n]) => row(`doExport('one',${id})`, 'fa-file-excel', esc(n), '')).join('');
+    document.getElementById('exportList').innerHTML = h;
+    document.getElementById('exportModal').classList.add('active');
+}
+async function doExport(mode, typeId) {
+    const s = getSession(); if (!s) { checkAccess(); return; }
+    touchSession();
+    const msg = document.getElementById('exportMsg'); msg.innerText = tr('exportBusy');
+    const { data, error } = await sbClient.rpc('instrument_export', { p_token: s.token, p_type_id: null });
+    if (error) { msg.innerText = ''; if (!handleAuthError(error)) alert('❌ ' + error.message); return; }
+    exportCache = data;
+    const byType = id => {
+        const ins = data.instruments.filter(i => i.type_id === id);
+        const codes = new Set(ins.map(i => i.code));
+        return { ins: ins, rec: data.records.filter(r => codes.has(r.code)) };
+    };
+    if (mode === 'one' && typeId == null) {
+        downloadWorkbook(data.instruments, data.records, tr('exportAllLabel'));
+    } else if (mode === 'one') {
+        const t = data.types.find(x => x.id === typeId); const b = byType(typeId);
+        downloadWorkbook(b.ins, b.rec, t ? t.name : String(typeId));
+    } else {
+        for (const t of data.types) {
+            const b = byType(t.id);
+            downloadWorkbook(b.ins, b.rec, t.name);
+            await new Promise(r => setTimeout(r, 600));
+        }
+    }
+    msg.innerText = tr('exportDone');
+}
+
+/* ----- นำเข้า / อัปเดต ----- */
+let importPayload = null;
+function openImportModal() {
+    if (!canEdit()) { alert(tr('errForbidden')); return; }
+    importPayload = null;
+    document.getElementById('impFile').value = '';
+    document.getElementById('impPreview').innerHTML = '';
+    document.getElementById('impApplyBtn').classList.add('hidden');
+    document.getElementById('importModal').classList.add('active');
+}
+function toIso(v, warns, label) {
+    if (v == null || v === '') return '';
+    let y, m, d;
+    if (typeof v === 'number' && v > 20000 && v < 80000) return serialToIso(v);
+    if (v instanceof Date) return v.toISOString().slice(0, 10);
+    const t = String(v).trim();
+    let mm = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (mm) { y = +mm[1]; m = +mm[2]; d = +mm[3]; }
+    else if ((mm = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/))) { d = +mm[1]; m = +mm[2]; y = +mm[3]; }
+    else { warns.push(label + ': อ่านวันที่ไม่ได้ (' + t + ')'); return ''; }
+    if (y > 2400) y -= 543;
+    if (y < 2000 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) { warns.push(label + ': วันที่ไม่ถูกต้อง (' + t + ')'); return ''; }
+    return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+function parseWorkbook(wb) {
+    const out = { instruments: [], records: [], warns: [] };
+    wb.SheetNames.forEach(name => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: null });
+        const hi = rows.findIndex(r => r.some(c => String(c || '').trim() === 'รหัสเครื่องมือ'));
+        if (hi === -1) return;
+        const headers = rows[hi].map(h => String(h || '').trim());
+        const isRec = headers.indexOf('วันที่สอบเทียบ') !== -1;
+        if (!isRec && headers.indexOf('ชื่อเครื่องมือ') === -1) return;
+        const cols = isRec ? REC_COLS : INST_COLS;
+        const idx = {}; cols.forEach(c => { const k = headers.indexOf(c[1]); if (k !== -1) idx[c[0]] = k; });
+        for (let ri = hi + 1; ri < rows.length; ri++) {
+            const r = rows[ri];
+            const code = idx.code != null ? String(r[idx.code] == null ? '' : r[idx.code]).trim() : '';
+            if (!code) continue;
+            const label = name + ' แถว ' + (ri + 1) + ' (' + code + ')';
+            const o = { code: code };
+            cols.forEach(c => {
+                const k = c[0]; if (k === 'code' || idx[k] == null) return;
+                let v = r[idx[k]];
+                if (k === 'last_cal_date') return;
+                if (DATE_KEYS.indexOf(k) !== -1) { o[k] = toIso(v, out.warns, label); return; }
+                if (v == null || v === '') { o[k] = ''; return; }
+                if (k === 'freq_months') { const n = Math.round(Number(v)); if (!(n > 0)) { out.warns.push(label + ': รอบสอบเทียบไม่ถูกต้อง'); o[k] = ''; } else o[k] = String(n); return; }
+                v = String(v).trim();
+                if (k === 'method') { o[k] = M_REV[v] || ''; if (!o[k]) out.warns.push(label + ': วิธีไม่รู้จัก (' + v + ')'); return; }
+                if (k === 'status') { o[k] = S_REV[v] || ''; if (!o[k]) out.warns.push(label + ': สถานะไม่รู้จัก (' + v + ')'); return; }
+                if (k === 'result') { o[k] = R_REV[v] || ''; if (!o[k]) out.warns.push(label + ': ผลไม่รู้จัก (' + v + ')'); return; }
+                o[k] = v;
+            });
+            (isRec ? out.records : out.instruments).push(o);
+        }
+    });
+    return out;
+}
+function fmtDiffVal(k, v) {
+    if (v == null || v === '') return '-';
+    if (k === 'method') return M_TH[v] || v;
+    if (k === 'status') return S_TH[v] || v;
+    if (k === 'next_due' || k === 'purchase_date') return fmtDate(v);
+    return esc(v);
+}
+async function onImportFile(ev) {
+    const f = ev.target.files[0]; if (!f) return;
+    const box = document.getElementById('impPreview'); const btn = document.getElementById('impApplyBtn');
+    btn.classList.add('hidden'); box.innerHTML = `<p class="text-center py-3">${tr('loadingText')}</p>`;
+    const s = getSession(); if (!s) { checkAccess(); return; }
+    try {
+        const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+        importPayload = parseWorkbook(wb);
+        if (!importPayload.instruments.length && !importPayload.records.length) { box.innerHTML = `<p class="text-red-500 font-bold py-3">${tr('impNoSheet')}</p>`; return; }
+        touchSession();
+        const { data, error } = await sbClient.rpc('instrument_import', { p_token: s.token, p_instruments: importPayload.instruments, p_records: importPayload.records, p_apply: false });
+        if (error) { box.innerHTML = ''; if (!handleAuthError(error)) alert('❌ ' + error.message); return; }
+        const ch = data.changes || [];
+        let h = `<div class="grid grid-cols-4 gap-2 mb-3 text-center">` +
+            [[tr('impNew'), data.new], [tr('impUpd'), data.updated], [tr('impRec'), data.records], [tr('impDup'), data.duplicates]].map(x => `<div class="rec"><div class="text-lg font-black">${x[1]}</div><div class="text-footnote">${x[0]}</div></div>`).join('') + `</div>`;
+        const probs = (data.errors || []).map(e => `${esc(e.code)}: ${esc(e.msg)}`).concat((importPayload.warns || []).map(esc));
+        if (probs.length) h += `<div class="rec" style="border-color:#ef4444"><b class="text-red-500">${tr('impProblems')} (${probs.length})</b><div class="mt-1 max-h-32 overflow-y-auto custom-scroll">${probs.slice(0, 50).join('<br>')}</div></div>`;
+        h += `<div class="max-h-64 overflow-y-auto custom-scroll mt-3">` + ch.slice(0, 80).map(c => {
+            if (c.kind === 'new') return `<div class="rec"><b>${esc(c.code)}</b> · ${tr('impNew')}: ${esc(c.name)}</div>`;
+            if (c.kind === 'record') return `<div class="rec"><b>${esc(c.code)}</b> · ${tr('impRec')}: ${fmtDate(c.cal_date)} · ${R_TH[c.result] || c.result}</div>`;
+            return `<div class="rec"><b>${esc(c.code)}</b>` + Object.keys(c.diff).map(k => `<div class="text-footnote">${FLD_TH[k] || k}: ${fmtDiffVal(k, c.diff[k][0])} → <b>${fmtDiffVal(k, c.diff[k][1])}</b></div>`).join('') + `</div>`;
+        }).join('') + (ch.length > 80 ? `<p class="text-footnote text-center">… +${ch.length - 80}</p>` : '') + `</div>`;
+        if (!ch.length) h += `<p class="text-center py-3 font-bold">${tr('impNone')}</p>`;
+        box.innerHTML = h;
+        btn.classList.toggle('hidden', !ch.length);
+    } catch (e) { box.innerHTML = `<p class="text-red-500 font-bold py-3">${esc(e.message)}</p>`; }
+}
+async function applyImport() {
+    const s = getSession(); if (!s || !importPayload) { checkAccess(); return; }
+    if (!confirm(tr('impConfirm'))) return;
+    const btn = document.getElementById('impApplyBtn'); btn.disabled = true; touchSession();
+    const { data, error } = await sbClient.rpc('instrument_import', { p_token: s.token, p_instruments: importPayload.instruments, p_records: importPayload.records, p_apply: true });
+    btn.disabled = false;
+    if (error) { if (!handleAuthError(error)) alert('❌ ' + error.message); return; }
+    alert('✅ ' + tr('impDone') + ' — ' + tr('impNew') + ' ' + data.new + ' · ' + tr('impUpd') + ' ' + data.updated + ' · ' + tr('impRec') + ' ' + data.records);
+    closeModal('importModal'); await load();
+}
+
 /* ===== i18n ===== */
 const translations = {
-    th: { appTitle: "ทะเบียนเครื่องมือวัด", appDesc: "Instruments · Calibration", navMenu: "หน้าหลัก", navInst: "เครื่องมือวัด", tOver: "เลยกำหนด", t30: "≤ 30 วัน", t60: "≤ 60 วัน", tAll: "ใช้งานทั้งหมด", searchPh: "ค้นหารหัส / ชื่อ / รุ่น / แผนก...", cDue: "ต้องดำเนินการ (≤60)", cAll: "ใช้งานทั้งหมด", cOff: "ยกเลิกแล้ว", loadingText: "กำลังโหลด...", emptyTitle: "ไม่มีรายการในเงื่อนไขนี้", allTypes: "ทุกประเภท", allDepts: "ทุกแผนก", noDue: "ไม่มีวันครบกำหนด", overBy: "เลยกำหนด {n} วัน", daysLeft: "เหลือ {n} วัน", due: "ครบกำหนด", btnRecord: "บันทึกการสอบเทียบ", btnEdit: "แก้ไขข้อมูล", histTitle: "ประวัติการสอบเทียบ", noHist: "ยังไม่มีประวัติในระบบ", lblCalDate: "วันที่สอบเทียบ", lblResult: "ผล", rPass: "ผ่าน", rFail: "ไม่ผ่าน", lblMethod: "วิธี", mInternal: "สอบเทียบภายใน", mExternal: "ส่งสอบเทียบภายนอก", mExempt: "ไม่ต้องสอบเทียบ", lblBy: "ผู้สอบเทียบ / หน่วยงาน", lblCert: "เลขที่ใบรับรอง", lblNext: "ครบกำหนดครั้งต่อไป", hintNext: "เว้นวันครบกำหนดว่างไว้ = ระบบคำนวณจากวันที่สอบเทียบ + รอบ (เดือน) ให้อัตโนมัติ (เฉพาะผลผ่าน)", lblNote: "หมายเหตุ", btnSave: "บันทึก", lblDept: "แผนก", lblFreq: "รอบ (เดือน)", lblStatus: "สถานะ", sActive: "ใช้งาน", sCancelled: "ยกเลิกใช้งาน", lblRemark: "หมายเหตุ", lblType: "ประเภท", lblRes: "ความละเอียด", lblTol: "ค่าความคลาดเคลื่อน", lblBuy: "วันที่ซื้อ", lblLast: "สอบเทียบล่าสุด", months: "เดือน", saved: "บันทึกเรียบร้อยแล้ว", needDate: "กรุณาระบุวันที่สอบเทียบ", confirmCancel: "ยืนยันยกเลิกใช้งานเครื่องมือนี้? ระบบจะไม่แจ้งเตือนอีก", errForbidden: "เฉพาะหัวหน้างานและผู้จัดการเท่านั้นที่บันทึก/แก้ไขได้", accessDeniedMsg: "กรุณาเข้าสู่ระบบด้วยรหัสพนักงานที่หน้าเมนูหลักก่อน แล้วกลับมาที่หน้านี้อีกครั้ง", backToMenu: "กลับหน้าเมนูหลัก" },
-    en: { appTitle: "Measuring Instruments", appDesc: "Instruments · Calibration", navMenu: "Home", navInst: "Instruments", tOver: "Overdue", t30: "≤ 30 days", t60: "≤ 60 days", tAll: "All active", searchPh: "Search code / name / model / dept...", cDue: "Action needed (≤60)", cAll: "All active", cOff: "Cancelled", loadingText: "Loading...", emptyTitle: "No items match", allTypes: "All types", allDepts: "All departments", noDue: "No due date", overBy: "Overdue {n} d", daysLeft: "{n} days left", due: "Due", btnRecord: "Record calibration", btnEdit: "Edit info", histTitle: "Calibration history", noHist: "No history yet", lblCalDate: "Calibration date", lblResult: "Result", rPass: "Pass", rFail: "Fail", lblMethod: "Method", mInternal: "Internal", mExternal: "External lab", mExempt: "Exempt", lblBy: "Calibrated by / lab", lblCert: "Certificate no.", lblNext: "Next due", hintNext: "Leave next due empty = auto: calibration date + interval (months), pass only.", lblNote: "Note", btnSave: "Save", lblDept: "Department", lblFreq: "Interval (months)", lblStatus: "Status", sActive: "Active", sCancelled: "Cancelled", lblRemark: "Remark", lblType: "Type", lblRes: "Resolution", lblTol: "Tolerance", lblBuy: "Purchase date", lblLast: "Last calibrated", months: "months", saved: "Saved", needDate: "Please enter the calibration date", confirmCancel: "Cancel this instrument? It will no longer trigger alerts.", errForbidden: "Only supervisors and managers can record or edit.", accessDeniedMsg: "Please log in with your staff ID from the main menu first, then return here.", backToMenu: "Back to Main Menu" },
-    zh: { appTitle: "量測儀器登記", appDesc: "Instruments · Calibration", navMenu: "主頁", navInst: "量測儀器", tOver: "已逾期", t30: "≤ 30 天", t60: "≤ 60 天", tAll: "使用中全部", searchPh: "搜尋編號 / 名稱 / 型號 / 部門...", cDue: "需處理 (≤60)", cAll: "使用中全部", cOff: "已停用", loadingText: "載入中...", emptyTitle: "沒有符合條件的項目", allTypes: "全部類別", allDepts: "全部部門", noDue: "無到期日", overBy: "逾期 {n} 天", daysLeft: "剩 {n} 天", due: "到期", btnRecord: "登記校正", btnEdit: "編輯資料", histTitle: "校正紀錄", noHist: "尚無紀錄", lblCalDate: "校正日期", lblResult: "結果", rPass: "合格", rFail: "不合格", lblMethod: "方式", mInternal: "內部校正", mExternal: "外部校正", mExempt: "免校正", lblBy: "校正人員 / 機構", lblCert: "證書編號", lblNext: "下次到期", hintNext: "下次到期留空 = 自動以校正日期＋週期(月)計算（僅合格）。", lblNote: "備註", btnSave: "儲存", lblDept: "部門", lblFreq: "週期 (月)", lblStatus: "狀態", sActive: "使用中", sCancelled: "停用", lblRemark: "備註", lblType: "類別", lblRes: "解析度", lblTol: "公差", lblBuy: "購買日期", lblLast: "最近校正", months: "個月", saved: "已儲存", needDate: "請輸入校正日期", confirmCancel: "確定停用此儀器？將不再發送提醒。", errForbidden: "僅主管與經理可登記或編輯。", accessDeniedMsg: "請先從主選單以員工編號登入，再回到此頁。", backToMenu: "返回主選單" },
-    mm: { appTitle: "တိုင်းတာရေးကိရိယာများ", appDesc: "Instruments · Calibration", navMenu: "ပင်မ", navInst: "ကိရိယာများ", tOver: "ကျော်လွန်", t30: "≤ ရက် ၃၀", t60: "≤ ရက် ၆၀", tAll: "အသုံးပြုနေသည်", searchPh: "ကုဒ် / အမည် / မော်ဒယ် / ဌာန ရှာရန်...", cDue: "လုပ်ဆောင်ရန် (≤60)", cAll: "အသုံးပြုနေသည်", cOff: "ပယ်ဖျက်ပြီး", loadingText: "ဖွင့်နေသည်...", emptyTitle: "ကိုက်ညီသောစာရင်းမရှိပါ", allTypes: "အမျိုးအစားအားလုံး", allDepts: "ဌာနအားလုံး", noDue: "သတ်မှတ်ရက်မရှိ", overBy: "{n} ရက်ကျော်", daysLeft: "{n} ရက်ကျန်", due: "သတ်မှတ်ရက်", btnRecord: "Calibration မှတ်တမ်းတင်ရန်", btnEdit: "အချက်အလက်ပြင်ရန်", histTitle: "Calibration မှတ်တမ်း", noHist: "မှတ်တမ်းမရှိသေးပါ", lblCalDate: "Calibration ရက်", lblResult: "ရလဒ်", rPass: "အောင်", rFail: "ကျ", lblMethod: "နည်းလမ်း", mInternal: "အတွင်းပိုင်း", mExternal: "ပြင်ပ", mExempt: "ကင်းလွတ်", lblBy: "လုပ်ဆောင်သူ / ဓာတ်ခွဲခန်း", lblCert: "လက်မှတ်အမှတ်", lblNext: "နောက်သတ်မှတ်ရက်", hintNext: "နောက်သတ်မှတ်ရက်ကို ဗလာထားလျှင် calibration ရက် + ကာလ (လ) ဖြင့် အလိုအလျောက်တွက်ပါမည် (အောင်မှသာ)။", lblNote: "မှတ်ချက်", btnSave: "သိမ်းရန်", lblDept: "ဌာန", lblFreq: "ကာလ (လ)", lblStatus: "အခြေအနေ", sActive: "အသုံးပြုနေ", sCancelled: "ပယ်ဖျက်", lblRemark: "မှတ်ချက်", lblType: "အမျိုးအစား", lblRes: "Resolution", lblTol: "Tolerance", lblBuy: "ဝယ်ယူသည့်ရက်", lblLast: "နောက်ဆုံး calibration", months: "လ", saved: "သိမ်းပြီးပါပြီ", needDate: "Calibration ရက်ထည့်ပါ", confirmCancel: "ဤကိရိယာကို ပယ်ဖျက်မလား? နောက်ထပ်သတိပေးမည်မဟုတ်ပါ။", errForbidden: "ကြီးကြပ်သူနှင့် မန်နေဂျာများသာ မှတ်တမ်းတင်/ပြင်နိုင်သည်။", accessDeniedMsg: "ပင်မမီနူးတွင် ဝန်ထမ်းကုဒ်ဖြင့် အရင်ဝင်ပါ။", backToMenu: "ပင်မမီနူးသို့" }
+    th: { appTitle: "ทะเบียนเครื่องมือวัด", appDesc: "Instruments · Calibration", navMenu: "หน้าหลัก", navInst: "เครื่องมือวัด", tOver: "เลยกำหนด", t30: "≤ 30 วัน", t60: "≤ 60 วัน", tAll: "ใช้งานทั้งหมด", searchPh: "ค้นหารหัส / ชื่อ / รุ่น / แผนก...", cDue: "ต้องดำเนินการ (≤60)", cAll: "ใช้งานทั้งหมด", cOff: "ยกเลิกแล้ว", loadingText: "กำลังโหลด...", emptyTitle: "ไม่มีรายการในเงื่อนไขนี้", allTypes: "ทุกประเภท", allDepts: "ทุกแผนก", noDue: "ไม่มีวันครบกำหนด", overBy: "เลยกำหนด {n} วัน", daysLeft: "เหลือ {n} วัน", due: "ครบกำหนด", btnRecord: "บันทึกการสอบเทียบ", btnEdit: "แก้ไขข้อมูล", histTitle: "ประวัติการสอบเทียบ", noHist: "ยังไม่มีประวัติในระบบ", lblCalDate: "วันที่สอบเทียบ", lblResult: "ผล", rPass: "ผ่าน", rFail: "ไม่ผ่าน", lblMethod: "วิธี", mInternal: "สอบเทียบภายใน", mExternal: "ส่งสอบเทียบภายนอก", mExempt: "ไม่ต้องสอบเทียบ", lblBy: "ผู้สอบเทียบ / หน่วยงาน", lblCert: "เลขที่ใบรับรอง", lblNext: "ครบกำหนดครั้งต่อไป", hintNext: "เว้นวันครบกำหนดว่างไว้ = ระบบคำนวณจากวันที่สอบเทียบ + รอบ (เดือน) ให้อัตโนมัติ (เฉพาะผลผ่าน)", lblNote: "หมายเหตุ", btnSave: "บันทึก", lblDept: "แผนก", lblFreq: "รอบ (เดือน)", lblStatus: "สถานะ", sActive: "ใช้งาน", sCancelled: "ยกเลิกใช้งาน", lblRemark: "หมายเหตุ", lblType: "ประเภท", lblRes: "ความละเอียด", lblTol: "ค่าความคลาดเคลื่อน", lblBuy: "วันที่ซื้อ", lblLast: "สอบเทียบล่าสุด", months: "เดือน", saved: "บันทึกเรียบร้อยแล้ว", needDate: "กรุณาระบุวันที่สอบเทียบ", confirmCancel: "ยืนยันยกเลิกใช้งานเครื่องมือนี้? ระบบจะไม่แจ้งเตือนอีก", errForbidden: "เฉพาะหัวหน้างานและผู้จัดการเท่านั้นที่บันทึก/แก้ไขได้", accessDeniedMsg: "กรุณาเข้าสู่ระบบด้วยรหัสพนักงานที่หน้าเมนูหลักก่อน แล้วกลับมาที่หน้านี้อีกครั้ง", backToMenu: "กลับหน้าเมนูหลัก", btnExport: "ส่งออก Excel", btnImport: "อัปเดตจาก Excel", exportTitle: "ส่งออกเป็นไฟล์ Excel", exportHint: "แต่ละไฟล์มี 2 ชีต: เครื่องมือ และ ประวัติสอบเทียบ (พร้อมคำแนะนำ) แก้ไขแล้วนำกลับมาอัปเดตเข้าระบบได้", exportAllOne: "ทุกหมวดในไฟล์เดียว", exportAllOneSub: "รวมทุกประเภทไว้ในไฟล์เดียว", exportAllSplit: "ทุกหมวด แยกเป็นไฟล์ละหมวด", exportAllSplitSub: "ดาวน์โหลดทีละไฟล์ตามหมวด (6 ไฟล์)", exportByCat: "หรือเลือกเฉพาะหมวด", exportBusy: "กำลังเตรียมไฟล์...", exportDone: "ดาวน์โหลดเรียบร้อยแล้ว", exportAllLabel: "ทุกหมวด", impTitle: "อัปเดตข้อมูลจากไฟล์ Excel", impHint: "ใช้ไฟล์ที่ส่งออกจากหน้านี้ แก้ไข/เพิ่มแถวแล้วเลือกไฟล์ ระบบจะแสดงตัวอย่างการเปลี่ยนแปลงให้ตรวจก่อนบันทึกจริง", impApply: "ยืนยันบันทึกเข้าระบบ", impNew: "เครื่องมือใหม่", impUpd: "แก้ไข", impRec: "ประวัติใหม่", impDup: "ซ้ำ (ข้าม)", impProblems: "พบปัญหา (แถวเหล่านี้จะถูกข้าม)", impNone: "ไม่มีรายการเปลี่ยนแปลง", impNoSheet: "ไม่พบชีตที่มีหัวคอลัมน์ รหัสเครื่องมือ — กรุณาใช้ไฟล์ที่ส่งออกจากหน้านี้", impConfirm: "ยืนยันบันทึกการเปลี่ยนแปลงทั้งหมดเข้าระบบ?", impDone: "บันทึกเรียบร้อยแล้ว" },
+    en: { appTitle: "Measuring Instruments", appDesc: "Instruments · Calibration", navMenu: "Home", navInst: "Instruments", tOver: "Overdue", t30: "≤ 30 days", t60: "≤ 60 days", tAll: "All active", searchPh: "Search code / name / model / dept...", cDue: "Action needed (≤60)", cAll: "All active", cOff: "Cancelled", loadingText: "Loading...", emptyTitle: "No items match", allTypes: "All types", allDepts: "All departments", noDue: "No due date", overBy: "Overdue {n} d", daysLeft: "{n} days left", due: "Due", btnRecord: "Record calibration", btnEdit: "Edit info", histTitle: "Calibration history", noHist: "No history yet", lblCalDate: "Calibration date", lblResult: "Result", rPass: "Pass", rFail: "Fail", lblMethod: "Method", mInternal: "Internal", mExternal: "External lab", mExempt: "Exempt", lblBy: "Calibrated by / lab", lblCert: "Certificate no.", lblNext: "Next due", hintNext: "Leave next due empty = auto: calibration date + interval (months), pass only.", lblNote: "Note", btnSave: "Save", lblDept: "Department", lblFreq: "Interval (months)", lblStatus: "Status", sActive: "Active", sCancelled: "Cancelled", lblRemark: "Remark", lblType: "Type", lblRes: "Resolution", lblTol: "Tolerance", lblBuy: "Purchase date", lblLast: "Last calibrated", months: "months", saved: "Saved", needDate: "Please enter the calibration date", confirmCancel: "Cancel this instrument? It will no longer trigger alerts.", errForbidden: "Only supervisors and managers can record or edit.", accessDeniedMsg: "Please log in with your staff ID from the main menu first, then return here.", backToMenu: "Back to Main Menu", btnExport: "Export Excel", btnImport: "Update from Excel", exportTitle: "Export to Excel", exportHint: "Each file has 2 sheets: Instruments and Calibration history (plus a guide). Edit it and re-import to update.", exportAllOne: "All categories in one file", exportAllOneSub: "Every type combined", exportAllSplit: "All categories, one file each", exportAllSplitSub: "Downloads 6 files, one per category", exportByCat: "Or pick one category", exportBusy: "Preparing file...", exportDone: "Downloaded", exportAllLabel: "All", impTitle: "Update from Excel", impHint: "Use a file exported from this page, edit or add rows, then choose it. A preview of the changes is shown before anything is saved.", impApply: "Confirm and save", impNew: "New", impUpd: "Updated", impRec: "New history", impDup: "Duplicate (skipped)", impProblems: "Problems (these rows are skipped)", impNone: "No changes", impNoSheet: "No sheet with an Instrument code header was found. Please use a file exported from this page.", impConfirm: "Save all these changes?", impDone: "Saved" },
+    zh: { appTitle: "量測儀器登記", appDesc: "Instruments · Calibration", navMenu: "主頁", navInst: "量測儀器", tOver: "已逾期", t30: "≤ 30 天", t60: "≤ 60 天", tAll: "使用中全部", searchPh: "搜尋編號 / 名稱 / 型號 / 部門...", cDue: "需處理 (≤60)", cAll: "使用中全部", cOff: "已停用", loadingText: "載入中...", emptyTitle: "沒有符合條件的項目", allTypes: "全部類別", allDepts: "全部部門", noDue: "無到期日", overBy: "逾期 {n} 天", daysLeft: "剩 {n} 天", due: "到期", btnRecord: "登記校正", btnEdit: "編輯資料", histTitle: "校正紀錄", noHist: "尚無紀錄", lblCalDate: "校正日期", lblResult: "結果", rPass: "合格", rFail: "不合格", lblMethod: "方式", mInternal: "內部校正", mExternal: "外部校正", mExempt: "免校正", lblBy: "校正人員 / 機構", lblCert: "證書編號", lblNext: "下次到期", hintNext: "下次到期留空 = 自動以校正日期＋週期(月)計算（僅合格）。", lblNote: "備註", btnSave: "儲存", lblDept: "部門", lblFreq: "週期 (月)", lblStatus: "狀態", sActive: "使用中", sCancelled: "停用", lblRemark: "備註", lblType: "類別", lblRes: "解析度", lblTol: "公差", lblBuy: "購買日期", lblLast: "最近校正", months: "個月", saved: "已儲存", needDate: "請輸入校正日期", confirmCancel: "確定停用此儀器？將不再發送提醒。", errForbidden: "僅主管與經理可登記或編輯。", accessDeniedMsg: "請先從主選單以員工編號登入，再回到此頁。", backToMenu: "返回主選單", btnExport: "匯出 Excel", btnImport: "由 Excel 更新", exportTitle: "匯出為 Excel", exportHint: "每個檔案含 2 個工作表：儀器 與 校正紀錄（另有說明）。編輯後可再匯入更新。", exportAllOne: "所有類別（單一檔案）", exportAllOneSub: "合併全部類別", exportAllSplit: "所有類別（每類一檔）", exportAllSplitSub: "依類別下載 6 個檔案", exportByCat: "或僅選一個類別", exportBusy: "準備檔案中...", exportDone: "已下載", exportAllLabel: "全部", impTitle: "由 Excel 更新資料", impHint: "請使用由本頁匯出的檔案，編輯或新增列後選取檔案。儲存前會先顯示變更預覽。", impApply: "確認儲存", impNew: "新儀器", impUpd: "修改", impRec: "新紀錄", impDup: "重複（略過）", impProblems: "發現問題（這些列將略過）", impNone: "沒有變更", impNoSheet: "找不到含「儀器編號」標題的工作表，請使用由本頁匯出的檔案。", impConfirm: "確定儲存所有變更？", impDone: "已儲存" },
+    mm: { appTitle: "တိုင်းတာရေးကိရိယာများ", appDesc: "Instruments · Calibration", navMenu: "ပင်မ", navInst: "ကိရိယာများ", tOver: "ကျော်လွန်", t30: "≤ ရက် ၃၀", t60: "≤ ရက် ၆၀", tAll: "အသုံးပြုနေသည်", searchPh: "ကုဒ် / အမည် / မော်ဒယ် / ဌာန ရှာရန်...", cDue: "လုပ်ဆောင်ရန် (≤60)", cAll: "အသုံးပြုနေသည်", cOff: "ပယ်ဖျက်ပြီး", loadingText: "ဖွင့်နေသည်...", emptyTitle: "ကိုက်ညီသောစာရင်းမရှိပါ", allTypes: "အမျိုးအစားအားလုံး", allDepts: "ဌာနအားလုံး", noDue: "သတ်မှတ်ရက်မရှိ", overBy: "{n} ရက်ကျော်", daysLeft: "{n} ရက်ကျန်", due: "သတ်မှတ်ရက်", btnRecord: "Calibration မှတ်တမ်းတင်ရန်", btnEdit: "အချက်အလက်ပြင်ရန်", histTitle: "Calibration မှတ်တမ်း", noHist: "မှတ်တမ်းမရှိသေးပါ", lblCalDate: "Calibration ရက်", lblResult: "ရလဒ်", rPass: "အောင်", rFail: "ကျ", lblMethod: "နည်းလမ်း", mInternal: "အတွင်းပိုင်း", mExternal: "ပြင်ပ", mExempt: "ကင်းလွတ်", lblBy: "လုပ်ဆောင်သူ / ဓာတ်ခွဲခန်း", lblCert: "လက်မှတ်အမှတ်", lblNext: "နောက်သတ်မှတ်ရက်", hintNext: "နောက်သတ်မှတ်ရက်ကို ဗလာထားလျှင် calibration ရက် + ကာလ (လ) ဖြင့် အလိုအလျောက်တွက်ပါမည် (အောင်မှသာ)။", lblNote: "မှတ်ချက်", btnSave: "သိမ်းရန်", lblDept: "ဌာန", lblFreq: "ကာလ (လ)", lblStatus: "အခြေအနေ", sActive: "အသုံးပြုနေ", sCancelled: "ပယ်ဖျက်", lblRemark: "မှတ်ချက်", lblType: "အမျိုးအစား", lblRes: "Resolution", lblTol: "Tolerance", lblBuy: "ဝယ်ယူသည့်ရက်", lblLast: "နောက်ဆုံး calibration", months: "လ", saved: "သိမ်းပြီးပါပြီ", needDate: "Calibration ရက်ထည့်ပါ", confirmCancel: "ဤကိရိယာကို ပယ်ဖျက်မလား? နောက်ထပ်သတိပေးမည်မဟုတ်ပါ။", errForbidden: "ကြီးကြပ်သူနှင့် မန်နေဂျာများသာ မှတ်တမ်းတင်/ပြင်နိုင်သည်။", accessDeniedMsg: "ပင်မမီနူးတွင် ဝန်ထမ်းကုဒ်ဖြင့် အရင်ဝင်ပါ။", backToMenu: "ပင်မမီနူးသို့", btnExport: "Excel ထုတ်ရန်", btnImport: "Excel မှ အပ်ဒိတ်", exportTitle: "Excel သို့ ထုတ်ရန်", exportHint: "ဖိုင်တစ်ခုစီတွင် စာမျက်နှာ ၂ ခု (ကိရိယာ၊ Calibration မှတ်တမ်း) ပါသည်။ ပြင်ပြီး ပြန်သွင်း၍ အပ်ဒိတ်လုပ်နိုင်သည်။", exportAllOne: "အမျိုးအစားအားလုံး ဖိုင်တစ်ခု", exportAllOneSub: "အားလုံးပေါင်း", exportAllSplit: "အမျိုးအစားတစ်ခုလျှင် ဖိုင်တစ်ခု", exportAllSplitSub: "ဖိုင် ၆ ခု ဒေါင်းလုဒ်လုပ်မည်", exportByCat: "သို့မဟုတ် တစ်ခုရွေးပါ", exportBusy: "ဖိုင်ပြင်ဆင်နေသည်...", exportDone: "ဒေါင်းလုဒ်ပြီး", exportAllLabel: "အားလုံး", impTitle: "Excel မှ အပ်ဒိတ်လုပ်ရန်", impHint: "ဤစာမျက်နှာမှ ထုတ်ထားသောဖိုင်ကို ပြင်ပြီး ရွေးပါ။ မသိမ်းမီ ပြောင်းလဲမှုကို ကြိုကြည့်ရမည်။", impApply: "အတည်ပြုသိမ်းရန်", impNew: "အသစ်", impUpd: "ပြင်ပြီး", impRec: "မှတ်တမ်းအသစ်", impDup: "ထပ်နေ (ကျော်)", impProblems: "ပြဿနာများ (ဤအတန်းများကို ကျော်မည်)", impNone: "ပြောင်းလဲမှုမရှိ", impNoSheet: "ကိရိယာကုဒ် ခေါင်းစဉ်ပါသော စာမျက်နှာမတွေ့ပါ။", impConfirm: "ပြောင်းလဲမှုအားလုံးကို သိမ်းမလား?", impDone: "သိမ်းပြီးပါပြီ" }
 };
 let currentLang = localStorage.getItem('wms_lang') || 'th';
 function changeLanguage(lang) {

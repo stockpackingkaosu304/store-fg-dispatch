@@ -87,7 +87,7 @@
         .bd-over { color: #ef4444; background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.35); }
         .bd-7 { color: #f97316; background: rgba(249,115,22,.12); border-color: rgba(249,115,22,.35); }
         .bd-30 { color: #f59e0b; background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.35); }
-        .bd-60 { color: #eab308; background: rgba(234,179,8,.12); border-color: rgba(234,179,8,.35); }
+        .bd-60 { color: #0284c7; }
         .bd-ok { color: #10b981; background: rgba(16,185,129,.12); border-color: rgba(16,185,129,.35); }
         .bd-off { color: var(--text-sub); background: var(--input-bg); border-color: var(--glass-border); }
         .inst-card { cursor: pointer; transition: transform 0.18s ease; }
@@ -119,21 +119,94 @@
         .kv span:first-child { color: var(--text-sub); font-weight: 600; flex: 0 0 auto; }
         .kv span:last-child { font-weight: 700; text-align: right; word-break: break-word; }
         .rec { background: var(--input-bg); border: 1px solid var(--glass-border); border-radius: 14px; padding: 10px 12px; margin-bottom: 6px; font-size: 12px; }
+
+        /* ================= v2 · Executive UI ================= */
+        :root {
+            --c-over: #ef4444; --c-7: #f97316; --c-30: #f59e0b; --c-60: #38bdf8; --c-ok: #10b981;
+            --shadow-1: 0 1px 2px rgba(15,23,42,.08), 0 8px 24px -10px rgba(15,23,42,.22);
+            --shadow-2: 0 2px 4px rgba(15,23,42,.10), 0 22px 44px -16px rgba(15,23,42,.34);
+            --hairline: linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,0) 40%);
+        }
+        [data-theme="dark"] { --shadow-1: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px -10px rgba(0,0,0,.6); --shadow-2: 0 2px 4px rgba(0,0,0,.45), 0 26px 50px -16px rgba(0,0,0,.75); --hairline: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,0) 42%); }
+        [data-theme="kaosu"] { --c-60: #fcd34d; --shadow-1: 0 1px 2px rgba(0,0,0,.45), 0 10px 28px -10px rgba(0,0,0,.6); --shadow-2: 0 2px 4px rgba(0,0,0,.5), 0 26px 50px -16px rgba(0,0,0,.8); --hairline: linear-gradient(135deg, rgba(250,204,21,.28), rgba(250,204,21,0) 42%); }
+        .depth { position: relative; border-radius: 24px; box-shadow: var(--shadow-1); transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s ease; transform-style: preserve-3d; }
+        .depth::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--hairline); pointer-events: none; opacity: .9; }
+        .depth.tilt:hover { box-shadow: var(--shadow-2); }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+        .reveal { opacity: 0; animation: fadeUp .6s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--i, 0) * 45ms); }
+        @media (prefers-reduced-motion: reduce) { .reveal { animation: none; opacity: 1; } .depth { transition: none; } * { scroll-behavior: auto !important; } }
+
+        .eyebrow { font-size: 10px; font-weight: 800; letter-spacing: .2em; white-space: nowrap; text-transform: uppercase; color: var(--accent); }
+        .title-grad { background: linear-gradient(100deg, var(--text-main) 30%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .hero-line { height: 1px; background: linear-gradient(90deg, transparent, var(--accent), transparent); opacity: .55; }
+
+        .kpi { cursor: pointer; padding: 18px 18px 16px; overflow: hidden; }
+        .kpi .glow { position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle, var(--kc) 0%, transparent 68%); opacity: .22; pointer-events: none; transition: opacity .35s ease; }
+        .kpi:hover .glow { opacity: .4; }
+        .kpi .bar { position: absolute; left: 18px; right: 18px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--kc); opacity: .85; }
+        .kpi .ic { width: 34px; height: 34px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--kc); background: color-mix(in srgb, var(--kc) 16%, transparent); }
+        .kpi .num { font-size: clamp(34px, 5vw, 46px); line-height: 1; font-weight: 800; letter-spacing: -.03em; color: var(--text-main); font-variant-numeric: tabular-nums; }
+        .kpi .lbl { font-size: 12px; font-weight: 700; color: var(--text-sub); margin-top: 8px; }
+        .kpi.sel { box-shadow: var(--shadow-2), 0 0 0 2px var(--kc); }
+
+        .ring-wrap { position: relative; width: 168px; height: 168px; margin: 0 auto; }
+        .ring-wrap svg { transform: rotate(-90deg); width: 100%; height: 100%; }
+        .ring-wrap .track { fill: none; stroke: var(--glass-border); stroke-width: 12; }
+        .ring-wrap circle.seg { fill: none; stroke-width: 12; stroke-linecap: butt; transition: stroke-dasharray 1s cubic-bezier(.2,.8,.2,1); }
+        .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .legend-row { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; padding: 4px 0; }
+        .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+
+        .bars { display: flex; align-items: flex-end; gap: 10px; height: 150px; padding-top: 18px; }
+        .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+        .bar-fill { width: 100%; max-width: 46px; border-radius: 10px 10px 4px 4px; height: 0; transition: height .9s cubic-bezier(.2,.8,.2,1); background: linear-gradient(180deg, var(--accent), color-mix(in srgb, var(--accent) 45%, transparent)); box-shadow: 0 8px 16px -8px var(--accent-shadow); }
+        .bar-fill.over { background: linear-gradient(180deg, var(--c-over), color-mix(in srgb, var(--c-over) 45%, transparent)); box-shadow: 0 8px 16px -8px rgba(239,68,68,.5); }
+        .bar-val { font-size: 12px; font-weight: 800; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+        .bar-lbl { font-size: 11px; font-weight: 600; color: var(--text-sub); margin-top: 6px; white-space: nowrap; }
+
+        .bd-60 { color: #0284c7; background: rgba(56,189,248,.14); border-color: rgba(56,189,248,.4); }
+        [data-theme="dark"] .bd-60 { color: #7dd3fc; }
+        [data-theme="kaosu"] .bd-60 { color: #fcd34d; background: rgba(252,211,77,.12); border-color: rgba(252,211,77,.4); }
+        .bar-60 { border-left-color: var(--c-60); }
+
+        .inst-card2 { cursor: pointer; padding: 16px 16px 14px; overflow: hidden; }
+        .inst-card2 .accent { position: absolute; left: 0; top: 14px; bottom: 14px; width: 4px; border-radius: 0 4px 4px 0; background: var(--ac); }
+        .inst-card2 .pbar { height: 5px; border-radius: 999px; background: var(--glass-border); overflow: hidden; margin-top: 12px; }
+        .inst-card2 .pbar > i { display: block; height: 100%; border-radius: 999px; background: var(--ac); width: 0; transition: width 1s cubic-bezier(.2,.8,.2,1); }
+        .chip-soft { font-size: 10px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--input-bg); border: 1px solid var(--glass-border); color: var(--text-sub); }
+
+        .gate { display: none; position: fixed; inset: 0; z-index: 200; align-items: center; justify-content: center; padding: 16px; background: radial-gradient(1200px 700px at 50% 0%, rgba(14,165,233,.18), transparent 60%), rgba(2,6,23,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+        .gate.show { display: flex; animation: fadeUp .5s ease both; }
+        .gate-icon { width: 58px; height: 58px; margin: 0 auto; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: #fff; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 50%, #6366f1)); box-shadow: 0 14px 30px -10px var(--accent-shadow); }
+        .gate-input { width: 100%; border-radius: 16px; padding: 14px 14px 14px 44px; text-align: center; font-weight: 800; letter-spacing: .12em; font-size: 17px; }
+        .gate-field { position: relative; margin-bottom: 12px; }
+        .gate-field i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--text-sub); }
+        .kpi:focus-visible, .inst-card2:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        .gated { display: none !important; }
     </style>
 </head>
 <body class="min-h-screen relative" data-theme="dark">
 <div class="mouse-glow"></div>
 
-<!-- 🔒 Access Gate -->
-<div id="accessGate" class="hidden fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-md p-4">
-    <div class="material card p-8 max-w-sm text-center">
-        <i class="fa-solid fa-lock text-3xl text-amber-400 mb-4"></i>
-        <p class="text-sm font-semibold text-[var(--text-main)] mb-5" data-i18n="accessDeniedMsg">กรุณาเข้าสู่ระบบด้วยรหัสพนักงานที่หน้าเมนูหลักก่อน แล้วกลับมาที่หน้านี้อีกครั้ง</p>
-        <a href="menu.html" class="inline-block btn-solid font-bold px-6 py-3 rounded-2xl text-sm" data-i18n="backToMenu">กลับหน้าเมนูหลัก</a>
+<!-- 🔒 Login Gate (เข้าสู่ระบบในหน้านี้ได้เลย ไม่ต้องผ่านหน้าเมนู) -->
+<div id="accessGate" class="gate">
+    <div class="material card depth p-7 w-full max-w-sm text-center" style="border-radius:28px">
+        <div class="gate-icon mb-4"><i class="fa-solid fa-ruler-combined"></i></div>
+        <div class="eyebrow mb-1">Instruments · Calibration</div>
+        <h2 class="text-xl font-extrabold mb-1" data-i18n="loginTitle">เข้าสู่ระบบ</h2>
+        <p class="text-footnote mb-5" data-i18n="loginDesc">กรอกรหัสพนักงานและ PIN เพื่อดูทะเบียนเครื่องมือวัด</p>
+        <div class="gate-field"><i class="fa-solid fa-id-badge"></i><input id="gateStaffId" type="text" autocomplete="username" autocapitalize="characters" class="glass-input gate-input" data-i18n-placeholder="staffIdPh" placeholder="รหัสพนักงาน" onkeydown="if(event.key==='Enter')document.getElementById('gatePin').focus()"></div>
+        <div class="gate-field"><i class="fa-solid fa-key"></i><input id="gatePin" type="password" inputmode="numeric" autocomplete="current-password" class="glass-input gate-input" data-i18n-placeholder="pinPh" placeholder="PIN" onkeydown="if(event.key==='Enter')doGateLogin()"></div>
+        <p id="gateErr" class="text-xs font-bold text-red-500 min-h-[18px] mb-2"></p>
+        <button id="gateBtn" onclick="doGateLogin()" class="w-full btn-solid font-black py-3.5 rounded-2xl text-sm"><i class="fa-solid fa-right-to-bracket mr-2"></i><span id="gateBtnLabel" data-i18n="btnLogin">เข้าสู่ระบบ</span></button>
+        <div class="flex items-center justify-between mt-4 text-xs">
+            <a href="menu.html" class="font-semibold text-[var(--text-sub)] underline" data-i18n="forgotPin">ลืม PIN / ไปหน้าเมนู</a>
+            <select onchange="changeLanguage(this.value)" class="glass-input rounded-full px-3 py-1 font-bold text-xs"><option value="th">TH</option><option value="zh">ZH</option><option value="mm">MM</option><option value="en">EN</option></select>
+        </div>
     </div>
 </div>
 
-<div id="mainWrap" class="max-w-2xl md:max-w-5xl 2xl:max-w-[1500px] mx-auto px-4 pt-4 md:pt-6 space-y-4 relative z-10">
+<div id="mainWrap" class="gated max-w-2xl md:max-w-5xl 2xl:max-w-[1500px] mx-auto px-4 pt-4 md:pt-6 space-y-4 relative z-10">
 
     <!-- Header -->
     <div class="material card p-4 md:p-6 relative overflow-hidden">
@@ -153,8 +226,9 @@
         <div class="flex items-center gap-3">
             <img src="logo.png" alt="Logo" class="h-9 md:h-11 w-auto object-contain drop-shadow-sm" onerror="this.style.display='none'">
             <div class="flex-1 min-w-0">
-                <h1 class="text-largetitle text-[var(--text-main)]" data-i18n="appTitle">ทะเบียนเครื่องมือวัด</h1>
-                <p class="text-subhead" data-i18n="appDesc">Instruments · Calibration</p>
+                <div class="eyebrow mb-1">Instruments · Calibration</div>
+                <h1 class="text-largetitle title-grad" data-i18n="appTitle">ทะเบียนเครื่องมือวัด</h1>
+                <p class="text-subhead mt-1" id="asOf"></p>
             </div>
             <div id="staffBadge" class="hidden md:flex items-center gap-1.5 glass-input rounded-full px-3 py-2 text-xs font-bold shrink-0">
                 <i class="fa-solid fa-person-military-pointer text-sky-500"></i><span id="staffBadgeLabel"></span>
@@ -166,12 +240,30 @@
         </div>
     </div>
 
-    <!-- Summary tiles -->
-    <div class="grid grid-cols-4 gap-2">
-        <div class="tile material" data-k="over" onclick="setFilter('over')"><div class="num text-red-500" id="cntOver">0</div><div class="lbl" data-i18n="tOver">เลยกำหนด</div></div>
-        <div class="tile material" data-k="30" onclick="setFilter('30')"><div class="num text-amber-500" id="cnt30">0</div><div class="lbl" data-i18n="t30">≤ 30 วัน</div></div>
-        <div class="tile material" data-k="60" onclick="setFilter('60')"><div class="num text-yellow-500" id="cnt60">0</div><div class="lbl" data-i18n="t60">≤ 60 วัน</div></div>
-        <div class="tile material" data-k="all" onclick="setFilter('all')"><div class="num text-emerald-500" id="cntAll">0</div><div class="lbl" data-i18n="tAll">ใช้งานทั้งหมด</div></div>
+    <!-- Executive overview -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-3">
+        <div class="material depth tilt p-5 lg:col-span-2 reveal" style="--i:0">
+            <div class="flex items-center justify-between mb-3"><div class="text-title" data-i18n="ringTitle">ภาพรวมการสอบเทียบ</div><span class="chip-soft"><span id="ringTotal">0</span> <span data-i18n="unitItems">รายการ</span></span></div>
+            <div class="flex items-center gap-5">
+                <div class="ring-wrap" style="margin:0;width:150px;height:150px">
+                    <svg viewBox="0 0 170 170"><circle class="track" cx="85" cy="85" r="70"/><g id="ringSegs"></g></svg>
+                    <div class="ring-center"><div class="text-3xl font-extrabold" style="letter-spacing:-.03em"><span id="ringPct">0</span><span class="text-lg">%</span></div><div class="text-[10px] font-bold text-[var(--text-sub)] mt-0.5" data-i18n="ringSub">อยู่ในกำหนด</div></div>
+                </div>
+                <div class="flex-1 min-w-0" id="ringLegend"></div>
+            </div>
+        </div>
+        <div class="material depth tilt p-5 lg:col-span-3 reveal" style="--i:1">
+            <div class="flex items-center justify-between mb-1"><div class="text-title" data-i18n="barsTitle">กำหนดสอบเทียบรายเดือน</div><span class="text-footnote" data-i18n="barsSub">เลยกำหนด + 6 เดือนข้างหน้า</span></div>
+            <div class="bars" id="bars"></div>
+        </div>
+    </div>
+
+    <!-- KPI cards -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="kpi material depth tilt reveal" style="--i:2;--kc:var(--c-over)" data-k="over" tabindex="0" onclick="setFilter('over')"><span class="glow"></span><div class="ic"><i class="fa-solid fa-triangle-exclamation"></i></div><div class="num mt-3" id="cntOver">0</div><div class="lbl" data-i18n="kOver">เลยกำหนด</div><span class="bar"></span></div>
+        <div class="kpi material depth tilt reveal" style="--i:3;--kc:var(--c-30)" data-k="30" tabindex="0" onclick="setFilter('30')"><span class="glow"></span><div class="ic"><i class="fa-solid fa-hourglass-half"></i></div><div class="num mt-3" id="cnt30">0</div><div class="lbl" data-i18n="k30">ภายใน 30 วัน</div><span class="bar"></span></div>
+        <div class="kpi material depth tilt reveal" style="--i:4;--kc:var(--c-60)" data-k="60" tabindex="0" onclick="setFilter('60')"><span class="glow"></span><div class="ic"><i class="fa-solid fa-calendar-days"></i></div><div class="num mt-3" id="cnt60">0</div><div class="lbl" data-i18n="k60">31–60 วัน</div><span class="bar"></span></div>
+        <div class="kpi material depth tilt reveal" style="--i:5;--kc:var(--c-ok)" data-k="ok" tabindex="0" onclick="setFilter('ok')"><span class="glow"></span><div class="ic"><i class="fa-solid fa-circle-check"></i></div><div class="num mt-3" id="cntOk">0</div><div class="lbl" data-i18n="kOk">ปกติ (> 60 วัน)</div><span class="bar"></span></div>
     </div>
 
     <!-- Search + filters -->
@@ -206,7 +298,7 @@
     </div>
 </div>
 
-<nav class="tab-bar material">
+<nav class="tab-bar material gated">
     <a href="menu.html" class="tab-item"><i class="fa-solid fa-house"></i><span data-i18n="navMenu">หน้าหลัก</span></a>
     <a href="instruments.html" class="tab-item active"><i class="fa-solid fa-ruler-combined"></i><span data-i18n="navInst">เครื่องมือวัด</span></a>
 </nav>
@@ -342,21 +434,55 @@ function handleAuthError(err) {
     if (msg.indexOf('forbidden') !== -1) { alert(tr('errForbidden')); return true; }
     return false;
 }
+function showGate() {
+    const g = document.getElementById('accessGate');
+    g.classList.add('show');
+    document.getElementById('mainWrap').classList.add('gated');
+    document.querySelector('.tab-bar').classList.add('gated');
+    const sid = document.getElementById('gateStaffId');
+    if (!sid.value) sid.value = localStorage.getItem('savedStaffId') || '';
+    setTimeout(() => (sid.value ? document.getElementById('gatePin') : sid).focus(), 50);
+}
 function checkAccess() {
     const s = getSession();
-    if (!s) {
-        clearSession();
-        document.getElementById('accessGate').classList.remove('hidden');
-        document.getElementById('mainWrap').classList.add('hidden');
-        document.querySelector('.tab-bar').classList.add('hidden');
-        return false;
-    }
+    if (!s) { clearSession(); showGate(); return false; }
     touchSession();
+    document.getElementById('accessGate').classList.remove('show');
+    document.getElementById('mainWrap').classList.remove('gated');
+    document.querySelector('.tab-bar').classList.remove('gated');
     document.getElementById('staffBadge').classList.remove('hidden');
     document.getElementById('staffBadge').classList.add('flex');
     document.getElementById('staffBadgeLabel').innerText = s.name;
     document.getElementById('btnImportOpen').classList.toggle('hidden', !canEdit());
     return true;
+}
+function gateErr(m) { document.getElementById('gateErr').textContent = m || ''; }
+async function doGateLogin() {
+    const staffId = document.getElementById('gateStaffId').value.trim();
+    const pin = document.getElementById('gatePin').value.trim();
+    if (!staffId) return gateErr(tr('errStaffRequired'));
+    if (!pin) return gateErr(tr('errPinRequired'));
+    const btn = document.getElementById('gateBtn'), lb = document.getElementById('gateBtnLabel');
+    btn.disabled = true; lb.textContent = tr('btnLoginLoading'); gateErr('');
+    try {
+        const { data, error } = await sbClient.rpc('staff_login', { p_staff_id: staffId, p_pin: pin });
+        if (error) throw error;
+        if (!data || !data.ok) {
+            if (data && data.error === 'locked') gateErr(tr('errLocked').replace('{m}', Math.ceil((data.retry_after_sec || 900) / 60)));
+            else gateErr(tr('errInvalid'));
+            return;
+        }
+        localStorage.setItem('wms_staff_id', data.staff_id);
+        localStorage.setItem('wms_staff_name', data.name || '');
+        localStorage.setItem('wms_staff_role', data.role || '');
+        localStorage.setItem('wms_staff_token', data.token);
+        localStorage.setItem('wms_staff_last_active', Date.now().toString());
+        localStorage.setItem('wms_staff_verified', 'true');
+        localStorage.setItem('savedStaffId', staffId);
+        document.getElementById('gatePin').value = '';
+        checkAccess(); await boot();
+    } catch (e) { console.error(e); gateErr(tr('errGeneral')); }
+    finally { btn.disabled = false; lb.textContent = tr('btnLogin'); }
 }
 
 /* ===== Data ===== */
@@ -393,7 +519,7 @@ async function load() {
     showLoading(false);
     if (error) { if (!handleAuthError(error)) alert('❌ ' + error.message); return; }
     all = data || [];
-    fillSelects(); render();
+    fillSelects(); renderOverview(); render();
 }
 function fillSelects() {
     const ft = document.getElementById('fType'), fd = document.getElementById('fDept');
@@ -404,28 +530,64 @@ function fillSelects() {
     fd.innerHTML = `<option value="">${tr('allDepts')}</option>` + depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('');
     ft.value = pt; fd.value = pd;
 }
-function setFilter(k) { activeFilter = k; render(); }
+function setFilter(k) { activeFilter = k; render(true); }
 
-function render() {
+/* ===== Executive overview ===== */
+const LOCALES = { th: 'th-TH', zh: 'zh-TW', mm: 'my-MM', en: 'en-US' };
+function animateNum(el, to, ms) {
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = to; return; }
+    const from = parseInt(el.textContent, 10) || 0, t0 = performance.now(); ms = ms || 800;
+    (function step(t) { const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); })(t0);
+}
+function bucketOf(i) { const d = i.days_left; if (d == null) return 'ok'; if (d < 0) return 'over'; if (d <= 30) return '30'; if (d <= 60) return '60'; return 'ok'; }
+function renderOverview() {
     const act = all.filter(i => i.status === 'active');
-    const c = { over: 0, d30: 0, d60: 0 };
-    act.forEach(i => { if (i.days_left == null) return; if (i.days_left < 0) c.over++; else if (i.days_left <= 30) c.d30++; else if (i.days_left <= 60) c.d60++; });
-    document.getElementById('cntOver').innerText = c.over;
-    document.getElementById('cnt30').innerText = c.over + c.d30;
-    document.getElementById('cnt60').innerText = c.over + c.d30 + c.d60;
-    document.getElementById('cntAll').innerText = act.length;
-    document.querySelectorAll('.tile').forEach(t => t.classList.toggle('sel', t.dataset.k === activeFilter));
-    document.querySelectorAll('#chipRow .chip').forEach(b => b.classList.toggle('active', b.dataset.k === activeFilter));
+    const b = { over: 0, '30': 0, '60': 0, ok: 0 };
+    act.forEach(i => b[bucketOf(i)]++);
+    const total = act.length;
+    document.getElementById('asOf').textContent = tr('asOf') + ' ' + new Date().toLocaleDateString(LOCALES[currentLang] || 'th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+    animateNum(document.getElementById('cntOver'), b.over); animateNum(document.getElementById('cnt30'), b['30']);
+    animateNum(document.getElementById('cnt60'), b['60']); animateNum(document.getElementById('cntOk'), b.ok);
+    animateNum(document.getElementById('ringTotal'), total, 600);
+    animateNum(document.getElementById('ringPct'), total ? Math.round((total - b.over) / total * 100) : 0, 900);
+    // donut
+    const R = 70, C = 2 * Math.PI * R, segs = [['ok', 'var(--c-ok)'], ['60', 'var(--c-60)'], ['30', 'var(--c-30)'], ['over', 'var(--c-over)']];
+    const g = document.getElementById('ringSegs'); let off = 0, html = '';
+    segs.forEach(([k, col]) => { const len = total ? b[k] / total * C : 0; if (len > 0) html += `<circle class="seg" cx="85" cy="85" r="${R}" stroke="${col}" stroke-dasharray="0 ${C}" data-len="${Math.max(0, len - (len < C ? 2 : 0))}" data-c="${C}" stroke-dashoffset="${-off}"/>`; off += len; });
+    g.innerHTML = html;
+    requestAnimationFrame(() => requestAnimationFrame(() => g.querySelectorAll('circle').forEach(c => c.setAttribute('stroke-dasharray', c.dataset.len + ' ' + c.dataset.c))));
+    document.getElementById('ringLegend').innerHTML = [['over', 'var(--c-over)', 'kOver'], ['30', 'var(--c-30)', 'k30'], ['60', 'var(--c-60)', 'k60'], ['ok', 'var(--c-ok)', 'kOk']]
+        .map(([k, col, tk]) => `<div class="legend-row"><span class="legend-dot" style="background:${col}"></span><span class="flex-1">${tr(tk)}</span><span class="font-extrabold" style="font-variant-numeric:tabular-nums">${b[k]}</span></div>`).join('');
+    // bars: overdue + next 6 months by next_due month
+    const now = new Date(), y0 = now.getFullYear(), m0 = now.getMonth();
+    const cols = [{ lbl: tr('kOver'), n: 0, over: true }];
+    for (let k = 0; k < 6; k++) cols.push({ lbl: new Date(y0, m0 + k, 1).toLocaleDateString(LOCALES[currentLang] || 'th-TH', { month: 'short' }), n: 0 });
+    act.forEach(i => {
+        if (!i.next_due) return; const p = String(i.next_due).slice(0, 10).split('-'); if (p.length !== 3) return;
+        if (i.days_left != null && i.days_left < 0) { cols[0].n++; return; }
+        const diff = (+p[0] - y0) * 12 + (+p[1] - 1 - m0); if (diff >= 0 && diff < 6) cols[diff + 1].n++;
+    });
+    const mx = Math.max(1, ...cols.map(c => c.n));
+    document.getElementById('bars').innerHTML = cols.map(c => `<div class="bar-col"><div class="bar-val" style="color:${c.over ? 'var(--c-over)' : 'var(--text-main)'}">${c.n}</div><div class="bar-fill${c.over ? ' over' : ''}" data-h="${c.n ? Math.max(6, Math.round(c.n / mx * 100)) : 2}%"></div><div class="bar-lbl">${esc(c.lbl)}</div></div>`).join('');
+    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#bars .bar-fill').forEach(el => el.style.height = el.dataset.h)));
+}
 
+function render(scroll) {
+    document.querySelectorAll('.kpi').forEach(t => t.classList.toggle('sel', t.dataset.k === activeFilter));
+    document.querySelectorAll('#chipRow .chip').forEach(b => b.classList.toggle('active', b.dataset.k === activeFilter));
     const type = document.getElementById('fType').value, dept = document.getElementById('fDept').value;
     const term = document.getElementById('searchText').value.trim().toLowerCase();
     let list = all.filter(i => {
         if (activeFilter === 'off') { if (i.status !== 'cancelled') return false; }
         else {
             if (i.status !== 'active') return false;
-            if (activeFilter === 'over' && !(i.days_left != null && i.days_left < 0)) return false;
-            if (activeFilter === '30' && !(i.days_left != null && i.days_left <= 30)) return false;
-            if ((activeFilter === '60' || activeFilter === 'due') && !(i.days_left != null && i.days_left <= 60)) return false;
+            const bk = bucketOf(i);
+            if (activeFilter === 'over' && bk !== 'over') return false;
+            if (activeFilter === '30' && bk !== '30') return false;
+            if (activeFilter === '60' && bk !== '60') return false;
+            if (activeFilter === 'ok' && bk !== 'ok') return false;
+            if (activeFilter === 'due' && !(i.days_left != null && i.days_left <= 60)) return false;
         }
         if (type && String(i.type_id) !== type) return false;
         if (dept && i.department !== dept) return false;
@@ -435,13 +597,23 @@ function render() {
     list.sort((a, b) => (a.days_left == null ? 1e9 : a.days_left) - (b.days_left == null ? 1e9 : b.days_left) || a.code.localeCompare(b.code));
     const grid = document.getElementById('grid');
     if (!list.length) { grid.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center text-[var(--text-sub)] py-16"><i class="fa-solid fa-circle-check text-4xl mb-3 opacity-60"></i><span class="text-sm font-semibold">${tr('emptyTitle')}</span></div>`; return; }
-    grid.innerHTML = list.map(i => `
-        <div class="inst-card material card bar-l bar-${tier(i)} p-3.5" onclick="openDetail('${esc(i.code).replace(/'/g, "\\'")}')">
-            <div class="flex items-center justify-between gap-2 mb-1.5"><span class="text-sm font-black font-mono">${esc(i.code)}</span>${badge(i)}</div>
-            <div class="text-xs font-bold leading-snug">${esc(i.name || '-')} ${i.model ? '· ' + esc(i.model) : ''}</div>
-            <div class="text-footnote mt-1">${esc(i.type)}</div>
-            <div class="text-footnote flex justify-between mt-2 font-medium"><span>${esc(i.department || '-')}</span><span>${tr('due')}: ${fmtDate(i.next_due)}</span></div>
-        </div>`).join('');
+    const AC = { over: 'var(--c-over)', '7': 'var(--c-7)', '30': 'var(--c-30)', '60': 'var(--c-60)', ok: 'var(--c-ok)', off: 'var(--glass-border)' };
+    grid.innerHTML = list.map((i, n) => {
+        const k = tier(i);
+        let pct = null;
+        if (k !== 'off' && i.days_left != null && i.freq_months) { const tot = i.freq_months * 30.4; pct = Math.max(2, Math.min(100, Math.round((1 - i.days_left / tot) * 100))); }
+        return `
+        <div class="inst-card2 material depth tilt reveal" style="--i:${Math.min(n, 14)};--ac:${AC[k]}" tabindex="0" onclick="openDetail('${esc(i.code).replace(/'/g, "\\'")}')" onkeydown="if(event.key==='Enter')this.click()">
+            <span class="accent"></span>
+            <div class="flex items-center justify-between gap-2 mb-1.5 pl-2"><span class="text-sm font-black font-mono">${esc(i.code)}</span>${badge(i)}</div>
+            <div class="text-xs font-bold leading-snug pl-2">${esc(i.name || '-')} ${i.model ? '· ' + esc(i.model) : ''}</div>
+            <div class="flex flex-wrap gap-1.5 mt-2 pl-2"><span class="chip-soft">${esc(i.type)}</span>${i.department ? `<span class="chip-soft">${esc(i.department)}</span>` : ''}</div>
+            <div class="text-footnote flex justify-between mt-2.5 font-medium pl-2"><i class="fa-regular fa-calendar mr-1"></i><span class="flex-1">${tr('due')}</span><span class="font-bold" style="color:var(--text-main)">${fmtDate(i.next_due)}</span></div>
+            ${pct != null ? `<div class="pbar"><i data-w="${pct}%"></i></div>` : ''}
+        </div>`;
+    }).join('');
+    requestAnimationFrame(() => requestAnimationFrame(() => grid.querySelectorAll('.pbar > i').forEach(el => el.style.width = el.dataset.w)));
+    if (scroll === true) document.getElementById('searchText').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 /* ===== Detail ===== */
@@ -742,10 +914,10 @@ async function applyImport() {
 
 /* ===== i18n ===== */
 const translations = {
-    th: { appTitle: "ทะเบียนเครื่องมือวัด", appDesc: "Instruments · Calibration", navMenu: "หน้าหลัก", navInst: "เครื่องมือวัด", tOver: "เลยกำหนด", t30: "≤ 30 วัน", t60: "≤ 60 วัน", tAll: "ใช้งานทั้งหมด", searchPh: "ค้นหารหัส / ชื่อ / รุ่น / แผนก...", cDue: "ต้องดำเนินการ (≤60)", cAll: "ใช้งานทั้งหมด", cOff: "ยกเลิกแล้ว", loadingText: "กำลังโหลด...", emptyTitle: "ไม่มีรายการในเงื่อนไขนี้", allTypes: "ทุกประเภท", allDepts: "ทุกแผนก", noDue: "ไม่มีวันครบกำหนด", overBy: "เลยกำหนด {n} วัน", daysLeft: "เหลือ {n} วัน", due: "ครบกำหนด", btnRecord: "บันทึกการสอบเทียบ", btnEdit: "แก้ไขข้อมูล", histTitle: "ประวัติการสอบเทียบ", noHist: "ยังไม่มีประวัติในระบบ", lblCalDate: "วันที่สอบเทียบ", lblResult: "ผล", rPass: "ผ่าน", rFail: "ไม่ผ่าน", lblMethod: "วิธี", mInternal: "สอบเทียบภายใน", mExternal: "ส่งสอบเทียบภายนอก", mExempt: "ไม่ต้องสอบเทียบ", lblBy: "ผู้สอบเทียบ / หน่วยงาน", lblCert: "เลขที่ใบรับรอง", lblNext: "ครบกำหนดครั้งต่อไป", hintNext: "เว้นวันครบกำหนดว่างไว้ = ระบบคำนวณจากวันที่สอบเทียบ + รอบ (เดือน) ให้อัตโนมัติ (เฉพาะผลผ่าน)", lblNote: "หมายเหตุ", btnSave: "บันทึก", lblDept: "แผนก", lblFreq: "รอบ (เดือน)", lblStatus: "สถานะ", sActive: "ใช้งาน", sCancelled: "ยกเลิกใช้งาน", lblRemark: "หมายเหตุ", lblType: "ประเภท", lblRes: "ความละเอียด", lblTol: "ค่าความคลาดเคลื่อน", lblBuy: "วันที่ซื้อ", lblLast: "สอบเทียบล่าสุด", months: "เดือน", saved: "บันทึกเรียบร้อยแล้ว", needDate: "กรุณาระบุวันที่สอบเทียบ", confirmCancel: "ยืนยันยกเลิกใช้งานเครื่องมือนี้? ระบบจะไม่แจ้งเตือนอีก", errForbidden: "เฉพาะหัวหน้างานและผู้จัดการเท่านั้นที่บันทึก/แก้ไขได้", accessDeniedMsg: "กรุณาเข้าสู่ระบบด้วยรหัสพนักงานที่หน้าเมนูหลักก่อน แล้วกลับมาที่หน้านี้อีกครั้ง", backToMenu: "กลับหน้าเมนูหลัก", btnExport: "ส่งออก Excel", btnImport: "อัปเดตจาก Excel", exportTitle: "ส่งออกเป็นไฟล์ Excel", exportHint: "แต่ละไฟล์มี 2 ชีต: เครื่องมือ และ ประวัติสอบเทียบ (พร้อมคำแนะนำ) แก้ไขแล้วนำกลับมาอัปเดตเข้าระบบได้", exportAllOne: "ทุกหมวดในไฟล์เดียว", exportAllOneSub: "รวมทุกประเภทไว้ในไฟล์เดียว", exportAllSplit: "ทุกหมวด แยกเป็นไฟล์ละหมวด", exportAllSplitSub: "ดาวน์โหลดทีละไฟล์ตามหมวด (6 ไฟล์)", exportByCat: "หรือเลือกเฉพาะหมวด", exportBusy: "กำลังเตรียมไฟล์...", exportDone: "ดาวน์โหลดเรียบร้อยแล้ว", exportAllLabel: "ทุกหมวด", impTitle: "อัปเดตข้อมูลจากไฟล์ Excel", impHint: "ใช้ไฟล์ที่ส่งออกจากหน้านี้ แก้ไข/เพิ่มแถวแล้วเลือกไฟล์ ระบบจะแสดงตัวอย่างการเปลี่ยนแปลงให้ตรวจก่อนบันทึกจริง", impApply: "ยืนยันบันทึกเข้าระบบ", impNew: "เครื่องมือใหม่", impUpd: "แก้ไข", impRec: "ประวัติใหม่", impDup: "ซ้ำ (ข้าม)", impProblems: "พบปัญหา (แถวเหล่านี้จะถูกข้าม)", impNone: "ไม่มีรายการเปลี่ยนแปลง", impNoSheet: "ไม่พบชีตที่มีหัวคอลัมน์ รหัสเครื่องมือ — กรุณาใช้ไฟล์ที่ส่งออกจากหน้านี้", impConfirm: "ยืนยันบันทึกการเปลี่ยนแปลงทั้งหมดเข้าระบบ?", impDone: "บันทึกเรียบร้อยแล้ว" },
-    en: { appTitle: "Measuring Instruments", appDesc: "Instruments · Calibration", navMenu: "Home", navInst: "Instruments", tOver: "Overdue", t30: "≤ 30 days", t60: "≤ 60 days", tAll: "All active", searchPh: "Search code / name / model / dept...", cDue: "Action needed (≤60)", cAll: "All active", cOff: "Cancelled", loadingText: "Loading...", emptyTitle: "No items match", allTypes: "All types", allDepts: "All departments", noDue: "No due date", overBy: "Overdue {n} d", daysLeft: "{n} days left", due: "Due", btnRecord: "Record calibration", btnEdit: "Edit info", histTitle: "Calibration history", noHist: "No history yet", lblCalDate: "Calibration date", lblResult: "Result", rPass: "Pass", rFail: "Fail", lblMethod: "Method", mInternal: "Internal", mExternal: "External lab", mExempt: "Exempt", lblBy: "Calibrated by / lab", lblCert: "Certificate no.", lblNext: "Next due", hintNext: "Leave next due empty = auto: calibration date + interval (months), pass only.", lblNote: "Note", btnSave: "Save", lblDept: "Department", lblFreq: "Interval (months)", lblStatus: "Status", sActive: "Active", sCancelled: "Cancelled", lblRemark: "Remark", lblType: "Type", lblRes: "Resolution", lblTol: "Tolerance", lblBuy: "Purchase date", lblLast: "Last calibrated", months: "months", saved: "Saved", needDate: "Please enter the calibration date", confirmCancel: "Cancel this instrument? It will no longer trigger alerts.", errForbidden: "Only supervisors and managers can record or edit.", accessDeniedMsg: "Please log in with your staff ID from the main menu first, then return here.", backToMenu: "Back to Main Menu", btnExport: "Export Excel", btnImport: "Update from Excel", exportTitle: "Export to Excel", exportHint: "Each file has 2 sheets: Instruments and Calibration history (plus a guide). Edit it and re-import to update.", exportAllOne: "All categories in one file", exportAllOneSub: "Every type combined", exportAllSplit: "All categories, one file each", exportAllSplitSub: "Downloads 6 files, one per category", exportByCat: "Or pick one category", exportBusy: "Preparing file...", exportDone: "Downloaded", exportAllLabel: "All", impTitle: "Update from Excel", impHint: "Use a file exported from this page, edit or add rows, then choose it. A preview of the changes is shown before anything is saved.", impApply: "Confirm and save", impNew: "New", impUpd: "Updated", impRec: "New history", impDup: "Duplicate (skipped)", impProblems: "Problems (these rows are skipped)", impNone: "No changes", impNoSheet: "No sheet with an Instrument code header was found. Please use a file exported from this page.", impConfirm: "Save all these changes?", impDone: "Saved" },
-    zh: { appTitle: "量測儀器登記", appDesc: "Instruments · Calibration", navMenu: "主頁", navInst: "量測儀器", tOver: "已逾期", t30: "≤ 30 天", t60: "≤ 60 天", tAll: "使用中全部", searchPh: "搜尋編號 / 名稱 / 型號 / 部門...", cDue: "需處理 (≤60)", cAll: "使用中全部", cOff: "已停用", loadingText: "載入中...", emptyTitle: "沒有符合條件的項目", allTypes: "全部類別", allDepts: "全部部門", noDue: "無到期日", overBy: "逾期 {n} 天", daysLeft: "剩 {n} 天", due: "到期", btnRecord: "登記校正", btnEdit: "編輯資料", histTitle: "校正紀錄", noHist: "尚無紀錄", lblCalDate: "校正日期", lblResult: "結果", rPass: "合格", rFail: "不合格", lblMethod: "方式", mInternal: "內部校正", mExternal: "外部校正", mExempt: "免校正", lblBy: "校正人員 / 機構", lblCert: "證書編號", lblNext: "下次到期", hintNext: "下次到期留空 = 自動以校正日期＋週期(月)計算（僅合格）。", lblNote: "備註", btnSave: "儲存", lblDept: "部門", lblFreq: "週期 (月)", lblStatus: "狀態", sActive: "使用中", sCancelled: "停用", lblRemark: "備註", lblType: "類別", lblRes: "解析度", lblTol: "公差", lblBuy: "購買日期", lblLast: "最近校正", months: "個月", saved: "已儲存", needDate: "請輸入校正日期", confirmCancel: "確定停用此儀器？將不再發送提醒。", errForbidden: "僅主管與經理可登記或編輯。", accessDeniedMsg: "請先從主選單以員工編號登入，再回到此頁。", backToMenu: "返回主選單", btnExport: "匯出 Excel", btnImport: "由 Excel 更新", exportTitle: "匯出為 Excel", exportHint: "每個檔案含 2 個工作表：儀器 與 校正紀錄（另有說明）。編輯後可再匯入更新。", exportAllOne: "所有類別（單一檔案）", exportAllOneSub: "合併全部類別", exportAllSplit: "所有類別（每類一檔）", exportAllSplitSub: "依類別下載 6 個檔案", exportByCat: "或僅選一個類別", exportBusy: "準備檔案中...", exportDone: "已下載", exportAllLabel: "全部", impTitle: "由 Excel 更新資料", impHint: "請使用由本頁匯出的檔案，編輯或新增列後選取檔案。儲存前會先顯示變更預覽。", impApply: "確認儲存", impNew: "新儀器", impUpd: "修改", impRec: "新紀錄", impDup: "重複（略過）", impProblems: "發現問題（這些列將略過）", impNone: "沒有變更", impNoSheet: "找不到含「儀器編號」標題的工作表，請使用由本頁匯出的檔案。", impConfirm: "確定儲存所有變更？", impDone: "已儲存" },
-    mm: { appTitle: "တိုင်းတာရေးကိရိယာများ", appDesc: "Instruments · Calibration", navMenu: "ပင်မ", navInst: "ကိရိယာများ", tOver: "ကျော်လွန်", t30: "≤ ရက် ၃၀", t60: "≤ ရက် ၆၀", tAll: "အသုံးပြုနေသည်", searchPh: "ကုဒ် / အမည် / မော်ဒယ် / ဌာန ရှာရန်...", cDue: "လုပ်ဆောင်ရန် (≤60)", cAll: "အသုံးပြုနေသည်", cOff: "ပယ်ဖျက်ပြီး", loadingText: "ဖွင့်နေသည်...", emptyTitle: "ကိုက်ညီသောစာရင်းမရှိပါ", allTypes: "အမျိုးအစားအားလုံး", allDepts: "ဌာနအားလုံး", noDue: "သတ်မှတ်ရက်မရှိ", overBy: "{n} ရက်ကျော်", daysLeft: "{n} ရက်ကျန်", due: "သတ်မှတ်ရက်", btnRecord: "Calibration မှတ်တမ်းတင်ရန်", btnEdit: "အချက်အလက်ပြင်ရန်", histTitle: "Calibration မှတ်တမ်း", noHist: "မှတ်တမ်းမရှိသေးပါ", lblCalDate: "Calibration ရက်", lblResult: "ရလဒ်", rPass: "အောင်", rFail: "ကျ", lblMethod: "နည်းလမ်း", mInternal: "အတွင်းပိုင်း", mExternal: "ပြင်ပ", mExempt: "ကင်းလွတ်", lblBy: "လုပ်ဆောင်သူ / ဓာတ်ခွဲခန်း", lblCert: "လက်မှတ်အမှတ်", lblNext: "နောက်သတ်မှတ်ရက်", hintNext: "နောက်သတ်မှတ်ရက်ကို ဗလာထားလျှင် calibration ရက် + ကာလ (လ) ဖြင့် အလိုအလျောက်တွက်ပါမည် (အောင်မှသာ)။", lblNote: "မှတ်ချက်", btnSave: "သိမ်းရန်", lblDept: "ဌာန", lblFreq: "ကာလ (လ)", lblStatus: "အခြေအနေ", sActive: "အသုံးပြုနေ", sCancelled: "ပယ်ဖျက်", lblRemark: "မှတ်ချက်", lblType: "အမျိုးအစား", lblRes: "Resolution", lblTol: "Tolerance", lblBuy: "ဝယ်ယူသည့်ရက်", lblLast: "နောက်ဆုံး calibration", months: "လ", saved: "သိမ်းပြီးပါပြီ", needDate: "Calibration ရက်ထည့်ပါ", confirmCancel: "ဤကိရိယာကို ပယ်ဖျက်မလား? နောက်ထပ်သတိပေးမည်မဟုတ်ပါ။", errForbidden: "ကြီးကြပ်သူနှင့် မန်နေဂျာများသာ မှတ်တမ်းတင်/ပြင်နိုင်သည်။", accessDeniedMsg: "ပင်မမီနူးတွင် ဝန်ထမ်းကုဒ်ဖြင့် အရင်ဝင်ပါ။", backToMenu: "ပင်မမီနူးသို့", btnExport: "Excel ထုတ်ရန်", btnImport: "Excel မှ အပ်ဒိတ်", exportTitle: "Excel သို့ ထုတ်ရန်", exportHint: "ဖိုင်တစ်ခုစီတွင် စာမျက်နှာ ၂ ခု (ကိရိယာ၊ Calibration မှတ်တမ်း) ပါသည်။ ပြင်ပြီး ပြန်သွင်း၍ အပ်ဒိတ်လုပ်နိုင်သည်။", exportAllOne: "အမျိုးအစားအားလုံး ဖိုင်တစ်ခု", exportAllOneSub: "အားလုံးပေါင်း", exportAllSplit: "အမျိုးအစားတစ်ခုလျှင် ဖိုင်တစ်ခု", exportAllSplitSub: "ဖိုင် ၆ ခု ဒေါင်းလုဒ်လုပ်မည်", exportByCat: "သို့မဟုတ် တစ်ခုရွေးပါ", exportBusy: "ဖိုင်ပြင်ဆင်နေသည်...", exportDone: "ဒေါင်းလုဒ်ပြီး", exportAllLabel: "အားလုံး", impTitle: "Excel မှ အပ်ဒိတ်လုပ်ရန်", impHint: "ဤစာမျက်နှာမှ ထုတ်ထားသောဖိုင်ကို ပြင်ပြီး ရွေးပါ။ မသိမ်းမီ ပြောင်းလဲမှုကို ကြိုကြည့်ရမည်။", impApply: "အတည်ပြုသိမ်းရန်", impNew: "အသစ်", impUpd: "ပြင်ပြီး", impRec: "မှတ်တမ်းအသစ်", impDup: "ထပ်နေ (ကျော်)", impProblems: "ပြဿနာများ (ဤအတန်းများကို ကျော်မည်)", impNone: "ပြောင်းလဲမှုမရှိ", impNoSheet: "ကိရိယာကုဒ် ခေါင်းစဉ်ပါသော စာမျက်နှာမတွေ့ပါ။", impConfirm: "ပြောင်းလဲမှုအားလုံးကို သိမ်းမလား?", impDone: "သိမ်းပြီးပါပြီ" }
+    th: { appTitle: "ทะเบียนเครื่องมือวัด", appDesc: "Instruments · Calibration", navMenu: "หน้าหลัก", navInst: "เครื่องมือวัด", tOver: "เลยกำหนด", t30: "≤ 30 วัน", t60: "≤ 60 วัน", tAll: "ใช้งานทั้งหมด", searchPh: "ค้นหารหัส / ชื่อ / รุ่น / แผนก...", cDue: "ต้องดำเนินการ (≤60)", cAll: "ใช้งานทั้งหมด", cOff: "ยกเลิกแล้ว", loadingText: "กำลังโหลด...", emptyTitle: "ไม่มีรายการในเงื่อนไขนี้", allTypes: "ทุกประเภท", allDepts: "ทุกแผนก", noDue: "ไม่มีวันครบกำหนด", overBy: "เลยกำหนด {n} วัน", daysLeft: "เหลือ {n} วัน", due: "ครบกำหนด", btnRecord: "บันทึกการสอบเทียบ", btnEdit: "แก้ไขข้อมูล", histTitle: "ประวัติการสอบเทียบ", noHist: "ยังไม่มีประวัติในระบบ", lblCalDate: "วันที่สอบเทียบ", lblResult: "ผล", rPass: "ผ่าน", rFail: "ไม่ผ่าน", lblMethod: "วิธี", mInternal: "สอบเทียบภายใน", mExternal: "ส่งสอบเทียบภายนอก", mExempt: "ไม่ต้องสอบเทียบ", lblBy: "ผู้สอบเทียบ / หน่วยงาน", lblCert: "เลขที่ใบรับรอง", lblNext: "ครบกำหนดครั้งต่อไป", hintNext: "เว้นวันครบกำหนดว่างไว้ = ระบบคำนวณจากวันที่สอบเทียบ + รอบ (เดือน) ให้อัตโนมัติ (เฉพาะผลผ่าน)", lblNote: "หมายเหตุ", btnSave: "บันทึก", lblDept: "แผนก", lblFreq: "รอบ (เดือน)", lblStatus: "สถานะ", sActive: "ใช้งาน", sCancelled: "ยกเลิกใช้งาน", lblRemark: "หมายเหตุ", lblType: "ประเภท", lblRes: "ความละเอียด", lblTol: "ค่าความคลาดเคลื่อน", lblBuy: "วันที่ซื้อ", lblLast: "สอบเทียบล่าสุด", months: "เดือน", saved: "บันทึกเรียบร้อยแล้ว", needDate: "กรุณาระบุวันที่สอบเทียบ", confirmCancel: "ยืนยันยกเลิกใช้งานเครื่องมือนี้? ระบบจะไม่แจ้งเตือนอีก", errForbidden: "เฉพาะหัวหน้างานและผู้จัดการเท่านั้นที่บันทึก/แก้ไขได้", accessDeniedMsg: "กรุณาเข้าสู่ระบบด้วยรหัสพนักงานที่หน้าเมนูหลักก่อน แล้วกลับมาที่หน้านี้อีกครั้ง", backToMenu: "กลับหน้าเมนูหลัก", btnExport: "ส่งออก Excel", btnImport: "อัปเดตจาก Excel", exportTitle: "ส่งออกเป็นไฟล์ Excel", exportHint: "แต่ละไฟล์มี 2 ชีต: เครื่องมือ และ ประวัติสอบเทียบ (พร้อมคำแนะนำ) แก้ไขแล้วนำกลับมาอัปเดตเข้าระบบได้", exportAllOne: "ทุกหมวดในไฟล์เดียว", exportAllOneSub: "รวมทุกประเภทไว้ในไฟล์เดียว", exportAllSplit: "ทุกหมวด แยกเป็นไฟล์ละหมวด", exportAllSplitSub: "ดาวน์โหลดทีละไฟล์ตามหมวด (6 ไฟล์)", exportByCat: "หรือเลือกเฉพาะหมวด", exportBusy: "กำลังเตรียมไฟล์...", exportDone: "ดาวน์โหลดเรียบร้อยแล้ว", exportAllLabel: "ทุกหมวด", impTitle: "อัปเดตข้อมูลจากไฟล์ Excel", impHint: "ใช้ไฟล์ที่ส่งออกจากหน้านี้ แก้ไข/เพิ่มแถวแล้วเลือกไฟล์ ระบบจะแสดงตัวอย่างการเปลี่ยนแปลงให้ตรวจก่อนบันทึกจริง", impApply: "ยืนยันบันทึกเข้าระบบ", impNew: "เครื่องมือใหม่", impUpd: "แก้ไข", impRec: "ประวัติใหม่", impDup: "ซ้ำ (ข้าม)", impProblems: "พบปัญหา (แถวเหล่านี้จะถูกข้าม)", impNone: "ไม่มีรายการเปลี่ยนแปลง", impNoSheet: "ไม่พบชีตที่มีหัวคอลัมน์ รหัสเครื่องมือ — กรุณาใช้ไฟล์ที่ส่งออกจากหน้านี้", impConfirm: "ยืนยันบันทึกการเปลี่ยนแปลงทั้งหมดเข้าระบบ?", impDone: "บันทึกเรียบร้อยแล้ว", loginTitle: "เข้าสู่ระบบ", loginDesc: "กรอกรหัสพนักงานและ PIN เพื่อดูทะเบียนเครื่องมือวัด", staffIdPh: "รหัสพนักงาน", pinPh: "PIN", btnLogin: "เข้าสู่ระบบ", btnLoginLoading: "กำลังตรวจสอบ...", errStaffRequired: "กรุณากรอกรหัสพนักงาน", errPinRequired: "กรุณากรอก PIN", errInvalid: "รหัสพนักงานหรือ PIN ไม่ถูกต้อง", errLocked: "ลองผิดหลายครั้ง ระบบล็อกชั่วคราว กรุณารอ {m} นาที", errGeneral: "เกิดข้อผิดพลาด กรุณาลองใหม่", forgotPin: "ลืม PIN / ไปหน้าเมนู", ringTitle: "ภาพรวมการสอบเทียบ", ringSub: "อยู่ในกำหนด", unitItems: "รายการ", barsTitle: "กำหนดสอบเทียบรายเดือน", barsSub: "เลยกำหนด + 6 เดือนข้างหน้า", kOver: "เลยกำหนด", k30: "ภายใน 30 วัน", k60: "31–60 วัน", kOk: "ปกติ (> 60 วัน)", asOf: "ข้อมูล ณ วันที่" },
+    en: { appTitle: "Measuring Instruments", appDesc: "Instruments · Calibration", navMenu: "Home", navInst: "Instruments", tOver: "Overdue", t30: "≤ 30 days", t60: "≤ 60 days", tAll: "All active", searchPh: "Search code / name / model / dept...", cDue: "Action needed (≤60)", cAll: "All active", cOff: "Cancelled", loadingText: "Loading...", emptyTitle: "No items match", allTypes: "All types", allDepts: "All departments", noDue: "No due date", overBy: "Overdue {n} d", daysLeft: "{n} days left", due: "Due", btnRecord: "Record calibration", btnEdit: "Edit info", histTitle: "Calibration history", noHist: "No history yet", lblCalDate: "Calibration date", lblResult: "Result", rPass: "Pass", rFail: "Fail", lblMethod: "Method", mInternal: "Internal", mExternal: "External lab", mExempt: "Exempt", lblBy: "Calibrated by / lab", lblCert: "Certificate no.", lblNext: "Next due", hintNext: "Leave next due empty = auto: calibration date + interval (months), pass only.", lblNote: "Note", btnSave: "Save", lblDept: "Department", lblFreq: "Interval (months)", lblStatus: "Status", sActive: "Active", sCancelled: "Cancelled", lblRemark: "Remark", lblType: "Type", lblRes: "Resolution", lblTol: "Tolerance", lblBuy: "Purchase date", lblLast: "Last calibrated", months: "months", saved: "Saved", needDate: "Please enter the calibration date", confirmCancel: "Cancel this instrument? It will no longer trigger alerts.", errForbidden: "Only supervisors and managers can record or edit.", accessDeniedMsg: "Please log in with your staff ID from the main menu first, then return here.", backToMenu: "Back to Main Menu", btnExport: "Export Excel", btnImport: "Update from Excel", exportTitle: "Export to Excel", exportHint: "Each file has 2 sheets: Instruments and Calibration history (plus a guide). Edit it and re-import to update.", exportAllOne: "All categories in one file", exportAllOneSub: "Every type combined", exportAllSplit: "All categories, one file each", exportAllSplitSub: "Downloads 6 files, one per category", exportByCat: "Or pick one category", exportBusy: "Preparing file...", exportDone: "Downloaded", exportAllLabel: "All", impTitle: "Update from Excel", impHint: "Use a file exported from this page, edit or add rows, then choose it. A preview of the changes is shown before anything is saved.", impApply: "Confirm and save", impNew: "New", impUpd: "Updated", impRec: "New history", impDup: "Duplicate (skipped)", impProblems: "Problems (these rows are skipped)", impNone: "No changes", impNoSheet: "No sheet with an Instrument code header was found. Please use a file exported from this page.", impConfirm: "Save all these changes?", impDone: "Saved", loginTitle: "Sign in", loginDesc: "Enter your staff ID and PIN to view the instrument register", staffIdPh: "Staff ID", pinPh: "PIN", btnLogin: "Sign in", btnLoginLoading: "Checking...", errStaffRequired: "Please enter your staff ID", errPinRequired: "Please enter your PIN", errInvalid: "Invalid staff ID or PIN", errLocked: "Too many attempts. Locked for {m} min", errGeneral: "Something went wrong, please retry", forgotPin: "Forgot PIN / go to menu", ringTitle: "Calibration overview", ringSub: "On schedule", unitItems: "items", barsTitle: "Calibrations due by month", barsSub: "Overdue + next 6 months", kOver: "Overdue", k30: "Within 30 days", k60: "31–60 days", kOk: "On track (> 60 days)", asOf: "As of" },
+    zh: { appTitle: "量測儀器登記", appDesc: "Instruments · Calibration", navMenu: "主頁", navInst: "量測儀器", tOver: "已逾期", t30: "≤ 30 天", t60: "≤ 60 天", tAll: "使用中全部", searchPh: "搜尋編號 / 名稱 / 型號 / 部門...", cDue: "需處理 (≤60)", cAll: "使用中全部", cOff: "已停用", loadingText: "載入中...", emptyTitle: "沒有符合條件的項目", allTypes: "全部類別", allDepts: "全部部門", noDue: "無到期日", overBy: "逾期 {n} 天", daysLeft: "剩 {n} 天", due: "到期", btnRecord: "登記校正", btnEdit: "編輯資料", histTitle: "校正紀錄", noHist: "尚無紀錄", lblCalDate: "校正日期", lblResult: "結果", rPass: "合格", rFail: "不合格", lblMethod: "方式", mInternal: "內部校正", mExternal: "外部校正", mExempt: "免校正", lblBy: "校正人員 / 機構", lblCert: "證書編號", lblNext: "下次到期", hintNext: "下次到期留空 = 自動以校正日期＋週期(月)計算（僅合格）。", lblNote: "備註", btnSave: "儲存", lblDept: "部門", lblFreq: "週期 (月)", lblStatus: "狀態", sActive: "使用中", sCancelled: "停用", lblRemark: "備註", lblType: "類別", lblRes: "解析度", lblTol: "公差", lblBuy: "購買日期", lblLast: "最近校正", months: "個月", saved: "已儲存", needDate: "請輸入校正日期", confirmCancel: "確定停用此儀器？將不再發送提醒。", errForbidden: "僅主管與經理可登記或編輯。", accessDeniedMsg: "請先從主選單以員工編號登入，再回到此頁。", backToMenu: "返回主選單", btnExport: "匯出 Excel", btnImport: "由 Excel 更新", exportTitle: "匯出為 Excel", exportHint: "每個檔案含 2 個工作表：儀器 與 校正紀錄（另有說明）。編輯後可再匯入更新。", exportAllOne: "所有類別（單一檔案）", exportAllOneSub: "合併全部類別", exportAllSplit: "所有類別（每類一檔）", exportAllSplitSub: "依類別下載 6 個檔案", exportByCat: "或僅選一個類別", exportBusy: "準備檔案中...", exportDone: "已下載", exportAllLabel: "全部", impTitle: "由 Excel 更新資料", impHint: "請使用由本頁匯出的檔案，編輯或新增列後選取檔案。儲存前會先顯示變更預覽。", impApply: "確認儲存", impNew: "新儀器", impUpd: "修改", impRec: "新紀錄", impDup: "重複（略過）", impProblems: "發現問題（這些列將略過）", impNone: "沒有變更", impNoSheet: "找不到含「儀器編號」標題的工作表，請使用由本頁匯出的檔案。", impConfirm: "確定儲存所有變更？", impDone: "已儲存", loginTitle: "登入", loginDesc: "請輸入員工編號與 PIN 以查看儀器登記", staffIdPh: "員工編號", pinPh: "PIN", btnLogin: "登入", btnLoginLoading: "驗證中...", errStaffRequired: "請輸入員工編號", errPinRequired: "請輸入 PIN", errInvalid: "員工編號或 PIN 不正確", errLocked: "嘗試次數過多，已暫時鎖定 {m} 分鐘", errGeneral: "發生錯誤，請重試", forgotPin: "忘記 PIN / 前往選單", ringTitle: "校正概況", ringSub: "在期限內", unitItems: "項", barsTitle: "每月校正到期", barsSub: "已逾期 + 未來 6 個月", kOver: "已逾期", k30: "30 天內", k60: "31–60 天", kOk: "正常 (> 60 天)", asOf: "資料日期" },
+    mm: { appTitle: "တိုင်းတာရေးကိရိယာများ", appDesc: "Instruments · Calibration", navMenu: "ပင်မ", navInst: "ကိရိယာများ", tOver: "ကျော်လွန်", t30: "≤ ရက် ၃၀", t60: "≤ ရက် ၆၀", tAll: "အသုံးပြုနေသည်", searchPh: "ကုဒ် / အမည် / မော်ဒယ် / ဌာန ရှာရန်...", cDue: "လုပ်ဆောင်ရန် (≤60)", cAll: "အသုံးပြုနေသည်", cOff: "ပယ်ဖျက်ပြီး", loadingText: "ဖွင့်နေသည်...", emptyTitle: "ကိုက်ညီသောစာရင်းမရှိပါ", allTypes: "အမျိုးအစားအားလုံး", allDepts: "ဌာနအားလုံး", noDue: "သတ်မှတ်ရက်မရှိ", overBy: "{n} ရက်ကျော်", daysLeft: "{n} ရက်ကျန်", due: "သတ်မှတ်ရက်", btnRecord: "Calibration မှတ်တမ်းတင်ရန်", btnEdit: "အချက်အလက်ပြင်ရန်", histTitle: "Calibration မှတ်တမ်း", noHist: "မှတ်တမ်းမရှိသေးပါ", lblCalDate: "Calibration ရက်", lblResult: "ရလဒ်", rPass: "အောင်", rFail: "ကျ", lblMethod: "နည်းလမ်း", mInternal: "အတွင်းပိုင်း", mExternal: "ပြင်ပ", mExempt: "ကင်းလွတ်", lblBy: "လုပ်ဆောင်သူ / ဓာတ်ခွဲခန်း", lblCert: "လက်မှတ်အမှတ်", lblNext: "နောက်သတ်မှတ်ရက်", hintNext: "နောက်သတ်မှတ်ရက်ကို ဗလာထားလျှင် calibration ရက် + ကာလ (လ) ဖြင့် အလိုအလျောက်တွက်ပါမည် (အောင်မှသာ)။", lblNote: "မှတ်ချက်", btnSave: "သိမ်းရန်", lblDept: "ဌာန", lblFreq: "ကာလ (လ)", lblStatus: "အခြေအနေ", sActive: "အသုံးပြုနေ", sCancelled: "ပယ်ဖျက်", lblRemark: "မှတ်ချက်", lblType: "အမျိုးအစား", lblRes: "Resolution", lblTol: "Tolerance", lblBuy: "ဝယ်ယူသည့်ရက်", lblLast: "နောက်ဆုံး calibration", months: "လ", saved: "သိမ်းပြီးပါပြီ", needDate: "Calibration ရက်ထည့်ပါ", confirmCancel: "ဤကိရိယာကို ပယ်ဖျက်မလား? နောက်ထပ်သတိပေးမည်မဟုတ်ပါ။", errForbidden: "ကြီးကြပ်သူနှင့် မန်နေဂျာများသာ မှတ်တမ်းတင်/ပြင်နိုင်သည်။", accessDeniedMsg: "ပင်မမီနူးတွင် ဝန်ထမ်းကုဒ်ဖြင့် အရင်ဝင်ပါ။", backToMenu: "ပင်မမီနူးသို့", btnExport: "Excel ထုတ်ရန်", btnImport: "Excel မှ အပ်ဒိတ်", exportTitle: "Excel သို့ ထုတ်ရန်", exportHint: "ဖိုင်တစ်ခုစီတွင် စာမျက်နှာ ၂ ခု (ကိရိယာ၊ Calibration မှတ်တမ်း) ပါသည်။ ပြင်ပြီး ပြန်သွင်း၍ အပ်ဒိတ်လုပ်နိုင်သည်။", exportAllOne: "အမျိုးအစားအားလုံး ဖိုင်တစ်ခု", exportAllOneSub: "အားလုံးပေါင်း", exportAllSplit: "အမျိုးအစားတစ်ခုလျှင် ဖိုင်တစ်ခု", exportAllSplitSub: "ဖိုင် ၆ ခု ဒေါင်းလုဒ်လုပ်မည်", exportByCat: "သို့မဟုတ် တစ်ခုရွေးပါ", exportBusy: "ဖိုင်ပြင်ဆင်နေသည်...", exportDone: "ဒေါင်းလုဒ်ပြီး", exportAllLabel: "အားလုံး", impTitle: "Excel မှ အပ်ဒိတ်လုပ်ရန်", impHint: "ဤစာမျက်နှာမှ ထုတ်ထားသောဖိုင်ကို ပြင်ပြီး ရွေးပါ။ မသိမ်းမီ ပြောင်းလဲမှုကို ကြိုကြည့်ရမည်။", impApply: "အတည်ပြုသိမ်းရန်", impNew: "အသစ်", impUpd: "ပြင်ပြီး", impRec: "မှတ်တမ်းအသစ်", impDup: "ထပ်နေ (ကျော်)", impProblems: "ပြဿနာများ (ဤအတန်းများကို ကျော်မည်)", impNone: "ပြောင်းလဲမှုမရှိ", impNoSheet: "ကိရိယာကုဒ် ခေါင်းစဉ်ပါသော စာမျက်နှာမတွေ့ပါ။", impConfirm: "ပြောင်းလဲမှုအားလုံးကို သိမ်းမလား?", impDone: "သိမ်းပြီးပါပြီ", loginTitle: "ဝင်ရောက်ရန်", loginDesc: "ကိရိယာစာရင်းကြည့်ရန် ဝန်ထမ်းကုဒ်နှင့် PIN ထည့်ပါ", staffIdPh: "ဝန်ထမ်းကုဒ်", pinPh: "PIN", btnLogin: "ဝင်ရောက်ရန်", btnLoginLoading: "စစ်ဆေးနေသည်...", errStaffRequired: "ဝန်ထမ်းကုဒ် ထည့်ပါ", errPinRequired: "PIN ထည့်ပါ", errInvalid: "ဝန်ထမ်းကုဒ် သို့ PIN မမှန်ပါ", errLocked: "အကြိမ်များစွာ မှားသဖြင့် {m} မိနစ် ခေတ္တပိတ်ထားသည်", errGeneral: "အမှားဖြစ်သည်၊ ပြန်ကြိုးစားပါ", forgotPin: "PIN မေ့ / မီနူးသို့", ringTitle: "ချိန်ညှိမှု အနှစ်ချုပ်", ringSub: "သတ်မှတ်ချိန်အတွင်း", unitItems: "ခု", barsTitle: "လအလိုက် ချိန်ညှိရန်", barsSub: "ကျော်လွန် + နောက် ၆ လ", kOver: "ကျော်လွန်", k30: "ရက် ၃၀ အတွင်း", k60: "ရက် ၃၁–၆၀", kOk: "ပုံမှန် (> ရက် ၆၀)", asOf: "ရက်စွဲ" }
 };
 let currentLang = localStorage.getItem('wms_lang') || 'th';
 function changeLanguage(lang) {
@@ -755,16 +927,30 @@ function changeLanguage(lang) {
     const t = translations[lang];
     document.querySelectorAll('[data-i18n]').forEach(el => { if (t[el.dataset.i18n] !== undefined) el.textContent = t[el.dataset.i18n]; });
     document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { const k = el.getAttribute('data-i18n-placeholder'); if (t[k] !== undefined) el.setAttribute('placeholder', t[k]); });
-    if (all.length) { fillSelects(); render(); }
+    if (all.length) { fillSelects(); renderOverview(); render(); } else if (getSession()) document.getElementById('asOf').textContent = '';
 }
 
-document.addEventListener('DOMContentLoaded', async () => {
-    if (!checkAccess()) return;
+async function boot() {
     changeLanguage(currentLang);
     await load();
-    // ลิงก์จากอีเมล: instruments.html?code=QC-050 เปิดรายละเอียดเครื่องมือนั้นทันที
+    // ลิงก์จากอีเมล: instruments.html?code=QC-050 เปิดรายละเอียดเครื่องมือนั้นทันที (ไม่เด้งไปหน้าเมนู)
     const code = new URLSearchParams(location.search).get('code');
     if (code && all.some(i => i.code === code)) openDetail(code);
+}
+/* เอฟเฟกต์เอียง 3 มิติเบาๆ ตามเมาส์ (เฉพาะอุปกรณ์ที่มีเมาส์ และไม่เปิดโหมดลดการเคลื่อนไหว) */
+(function () {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.addEventListener('pointermove', e => {
+        const el = e.target.closest && e.target.closest('.tilt'); document.querySelectorAll('.tilt.on').forEach(x => { if (x !== el) { x.classList.remove('on'); x.style.transform = ''; } });
+        if (!el) return; const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
+        el.classList.add('on'); el.style.transform = `perspective(900px) rotateX(${(-py * 4).toFixed(2)}deg) rotateY(${(px * 5).toFixed(2)}deg) translateY(-2px)`;
+    });
+    document.addEventListener('pointerleave', () => document.querySelectorAll('.tilt.on').forEach(x => { x.classList.remove('on'); x.style.transform = ''; }), true);
+})();
+document.addEventListener('DOMContentLoaded', async () => {
+    changeLanguage(currentLang);
+    if (!checkAccess()) return;   // ยังไม่ได้เข้าสู่ระบบ → แสดงช่องกรอกรหัสในหน้านี้
+    await boot();
 });
 </script>
 </body>

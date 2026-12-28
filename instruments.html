@@ -782,6 +782,14 @@ function masterSheet(instruments, records) {
     ws['!cols'] = [8, 16, 34, 20, 16, 16, 18, 16, 16, 14, 10, 40, 30].map(w => ({ wch: w }));
     return ws;
 }
+function masterSamples() {
+    const d = (y, m, dd) => isoToSerial(y + '-' + m + '-' + dd);
+    return [
+        [1, 'XX-001', 'เครื่องชั่ง (DIGITAL)', '3000 g', '12 เดือน', d(2026, 12, 15), d(2027, 12, 15), 'สอบเทียบภายนอก', 'QC', null, null, 'C2612001X', 'ตราชั่ง / เครื่องชั่ง'],
+        [2, 'XX-002', 'เวอร์เนียร์ดิจิทัล', '150 mm', '12 เดือน', d(2026, 12, 20), d(2027, 12, 20), 'สอบเทียบภายใน', 'IPQC', null, null, null, 'เวอร์เนีย / เครื่องมือวัดความยาว'],
+        [3, 'XX-003', 'ตลับเมตร', '5 m', '6 เดือน', null, null, null, 'PACKING', null, null, 'ยกเลิกใช้งาน (ชำรุด) 28/12/2026', 'ตลับเมตร / ฟุตเหล็ก']
+    ];
+}
 function masterGuideSheet() {
     const T = ['ตู้อบ / เครื่อง Pom', 'ตลับเมตร / ฟุตเหล็ก', 'เวอร์เนีย / เครื่องมือวัดความยาว', 'ตราชั่ง / เครื่องชั่ง', 'ลูกตุ้มน้ำหนัก (Calibration weight)', 'เครื่องวัดอุณหภูมิ'];
     const d = (y, m, dd) => isoToSerial(y + '-' + m + '-' + dd);
@@ -816,11 +824,9 @@ function masterGuideSheet() {
         ['• วันสอบเทียบในไฟล์เก่ากว่าที่มีในระบบ ระบบจะไม่เขียนทับ (กันอัปโหลดไฟล์ผิดรุ่น)'],
         ['• หลังกดยืนยัน หน้าเว็บและอีเมลเตือนจะใช้ข้อมูลใหม่ทันที บนเว็บแก้ข้อมูลไม่ได้แล้ว ต้องแก้ที่ไฟล์นี้เท่านั้น'],
         [''],
-        ['ตัวอย่าง (3 แถวนี้เป็นตัวอย่างเท่านั้น รหัส XX-... ไม่มีในระบบ — ห้ามคัดลอกไปปนกับข้อมูลจริงโดยไม่แก้รหัส)'],
+        ['ตัวอย่าง (แถวที่รหัสขึ้นต้นด้วย XX- ระบบข้ามให้เสมอ จะลบหรือปล่อยไว้ในแบบฟอร์มก็ได้ — พนักงานวางข้อมูลจริงทับ/ต่อใต้แถวตัวอย่างได้เลย)'],
         MASTER_HDR,
-        [1, 'XX-001', 'เครื่องชั่ง (DIGITAL)', '3000 g', '12 เดือน', d(2026, 12, 15), d(2027, 12, 15), 'สอบเทียบภายนอก', 'QC', null, null, 'C2612001X', T[3]],
-        [2, 'XX-002', 'เวอร์เนียร์ดิจิทัล', '150 mm', '12 เดือน', d(2026, 12, 20), d(2027, 12, 20), 'สอบเทียบภายใน', 'IPQC', null, null, null, T[2]],
-        [3, 'XX-003', 'ตลับเมตร', '5 m', '6 เดือน', null, null, null, 'PACKING', null, null, 'ยกเลิกใช้งาน (ชำรุด) 28/12/2026', T[1]],
+        ...masterSamples(),
         ['ตัวอย่างที่ 1 = สอบเทียบครั้งใหม่ (ใส่ F, G และเลขใบรับรองใน L)  ตัวอย่างที่ 2 = เพิ่มเครื่องมือใหม่ (ต้องมี C และ M)  ตัวอย่างที่ 3 = เลิกใช้ (พิมพ์ยกเลิกใช้งานใน L)']
     ];
     const ws = XLSX.utils.aoa_to_sheet(A);
@@ -831,7 +837,8 @@ function masterGuideSheet() {
 }
 function downloadTemplate() {
     const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.aoa_to_sheet([MASTER_HDR]);
+    const ws = XLSX.utils.aoa_to_sheet([MASTER_HDR].concat(masterSamples()));
+    for (let ri = 1; ri <= 3; ri++) [5, 6].forEach(ci => { const c = ws[XLSX.utils.encode_cell({ r: ri, c: ci })]; if (c && typeof c.v === 'number') c.z = 'dd/mm/yyyy'; });
     ws['!cols'] = [8, 16, 34, 20, 16, 16, 18, 16, 16, 14, 10, 40, 30].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws, 'Calibration Tracker');
     XLSX.utils.book_append_sheet(wb, masterGuideSheet(), 'วิธีใช้');
@@ -928,7 +935,7 @@ function parseMaster(wb) {
             method: ix('วิธีสอบเทียบ'), dept: ix('แผนกที่รับผิดชอบ'), note: ix('หมายเหตุ'), type: ix('ประเภทเครื่องมือ') };
         for (let ri = hi + 1; ri < rows.length; ri++) {
             const r = rows[ri]; let code = normCode(c.code >= 0 ? r[c.code] : '');
-            if (!code) continue;
+            if (!code || /^(XX-|ตัวอย่าง)/i.test(code)) continue;   // แถวตัวอย่างในแบบฟอร์ม ระบบข้ามให้
             // รหัส QC-056 ซ้ำกันระหว่างเวอร์เนียร์กับลูกตุ้ม 1 g: ระบบใช้ชื่อแยกกัน
             if (code === 'QC-056' && /ลูกตุ้ม/.test(c.name >= 0 ? cleanTxt(r[c.name]) : '')) code = 'QC-056 (ลูกตุ้ม 1 g)';
             const label = code + ' (แถว ' + (ri + 1) + ')';
